@@ -39,6 +39,7 @@ import random
 import re
 import statistics
 import sys
+import unicodedata
 from dataclasses import dataclass, field, fields, replace
 
 INF = math.inf
@@ -127,12 +128,30 @@ def card_db() -> dict:
     return _DB
 
 
+_NORM = None
+
+
+def norm(name: str) -> str:
+    """Lowercase, accents stripped (Lim-Dûl -> lim-dul, Æther -> aether)."""
+    name = name.lower().replace("æ", "ae").replace("\u2019", "'")
+    return "".join(ch for ch in unicodedata.normalize("NFKD", name)
+                   if not unicodedata.combining(ch))
+
+
 def lookup(name: str):
+    global _NORM
     db = card_db()
     key = name.lower()
     entry = db.get(key)
     if entry is None and "//" in key:
         entry = db.get(key.split("//")[0].strip())
+    if entry is None:
+        if _NORM is None:
+            _NORM = {}
+            for k, v in db.items():
+                _NORM.setdefault(norm(k), v)
+        n = norm(name)
+        entry = _NORM.get(n) or (_NORM.get(n.split("//")[0].strip()) if "//" in n else None)
     return entry
 
 
@@ -181,7 +200,12 @@ def load_cards(path: str):
             where = f"{path}:{lineno}"
             line = re.split(r"(?:^|\s)#", raw.rstrip("\n"), maxsplit=1)[0].strip()
             if not line:
+                if section.startswith("commander"):
+                    section = "deck"        # a blank line ends the commander block
                 continue
+            m = re.match(r"^commanders?\s*:\s*(\S.*)$", line, re.I)
+            if m:                           # one-line form: "Commander: Name"
+                section, line = "commander-inline", m[1]
             m = re.match(r"^COMBO\s*:?\s*(.+)$", line, re.I)
             if m:
                 combo_specs.append((m[1], where))
@@ -212,6 +236,8 @@ def load_cards(path: str):
             if is_cmdr or section.startswith("commander"):
                 kw["commander"] = True
             cards.extend([Card(name=name, **kw)] * count)
+            if section == "commander-inline":
+                section = "deck"
     if unknown:
         hint = "" if card_db() else " (cards.json.gz not found next to goldfish.py)"
         sys.exit("Unknown cards; fix the name or add tags after a '|'" + hint +

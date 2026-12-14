@@ -71,7 +71,7 @@ details.set summary{min-height:44px;display:flex;align-items:center;cursor:point
       <select id="example"></select>
     </div>
     <textarea id="deck" spellcheck="false" aria-label="Decklist"></textarea>
-    <p class="small muted" style="margin:0">Moxfield, Archidekt or MTGO export. Mark the commander with a <b>Commander</b> header. Add combos as <code>COMBO Card A + Card B</code>, and fix a card with tags after a bar, like <code>1 Sylvan Library | draw_per_turn=1</code>.</p>
+    <p class="small muted" style="margin:0">Moxfield, Archidekt or MTGO export. Moxfield's text export leaves the commander out, so add a line like <code>Commander: Loki, the Deceiver</code> at the top. Add combos as <code>COMBO Card A + Card B</code>, and fix a card with tags after a bar, like <code>1 Sylvan Library | draw_per_turn=1</code>.</p>
     <details class="set" id="settings">
       <summary>Table and scoring settings</summary>
       <div class="presets" id="presets"></div>
@@ -404,7 +404,11 @@ async function score() {
     drawCurve();
     renderCards(m);
     const deckSize = m.summary.total;
-    $("status").textContent = `Done: ${s.trials.toLocaleString()} games per measurement.` + (deckSize !== 100 ? ` Note: the list has ${deckSize} cards, not 100.` : "");
+    const cmd = m.summary.commanders;
+    $("status").innerHTML = esc(`Done: ${s.trials.toLocaleString()} games per measurement. `) +
+      (cmd.length ? esc(`Commander: ${cmd.join(" and ")}.`)
+        : `<b style="color:var(--coral)">No commander marked.</b> Add <code>Commander: Name</code> as the first line, or put <code>*CMDR*</code> after its name; until then it's scored without a command zone.`) +
+      (deckSize !== 100 ? esc(` The list has ${deckSize} cards, not 100.`) : "");
     const name = $("deckname").value.trim() || "Untitled deck";
     const hist = store.get("history", []).filter(h => h.name !== name);
     hist.unshift({name, power: r.power, speed: r.speed, text});

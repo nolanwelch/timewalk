@@ -58,10 +58,25 @@ function cleanName(name) {
   return { name, isCmdr };
 }
 
+function norm(name) {     // lowercase, accents stripped: Lim-Dûl -> lim-dul, Æther -> aether
+  return name.toLowerCase().replace(/æ/g, "ae").replace(/\u2019/g, "'")
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+}
+const normCache = new WeakMap();
 function lookup(db, name) {
   const key = name.toLowerCase();
   let e = db.get(key);
   if (!e && key.includes("//")) e = db.get(key.split("//")[0].trim());
+  if (!e) {
+    let nm = normCache.get(db);
+    if (!nm) {
+      nm = new Map();
+      for (const [k, v] of db) { const n = norm(k); if (!nm.has(n)) nm.set(n, v); }
+      normCache.set(db, nm);
+    }
+    const n = norm(name);
+    e = nm.get(n) || (n.includes("//") ? nm.get(n.split("//")[0].trim()) : undefined);
+  }
   return e;
 }
 
@@ -72,8 +87,13 @@ function loadCards(text, db) {
   let section = "deck";
   text.split(/\r?\n/).forEach((raw, i) => {
     const where = `line ${i + 1}`;
-    const line = raw.split(/(?:^|\s)#/)[0].trim();
-    if (!line) return;
+    let line = raw.split(/(?:^|\s)#/)[0].trim();
+    if (!line) {                      // a blank line ends the commander block
+      if (section.startsWith("commander")) section = "deck";
+      return;
+    }
+    const inline = line.match(/^commanders?\s*:\s*(\S.*)$/i);
+    if (inline) { section = "commander-inline"; line = inline[1]; }
     let m = line.match(/^COMBO\s*:?\s*(.+)$/i);
     if (m) { combos.push([m[1], where]); return; }
     m = line.match(SECTION_RE);
@@ -98,6 +118,7 @@ function loadCards(text, db) {
     const card = makeCard(name, kw);
     card.override = !!tags.trim();
     for (let k = 0; k < count; k++) cards.push(card);
+    if (section === "commander-inline") section = "deck";
   });
   combos.forEach(([spec, where], i) => {
     const cname = `combo${i + 1}`;
@@ -564,6 +585,7 @@ function summarize(cards) {
     if (!sim && !(c.creature && c.power >= 3)) unmodeled.push(c.name);
   }
   return { total: cards.length, lands: cards.length - non.length, nonland: non.length,
+    commanders: [...new Set(cards.filter(c => c.commander).map(c => c.name))],
     roles, unmodeled: [...new Set(unmodeled)] };
 }
 
