@@ -1,4 +1,4 @@
-import json, pathlib
+import hashlib, json, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
 decks = [
   ("Veloci-Ramp-Tor (standard reference deck)", "decks/reference_precon.txt", True),
@@ -12,5 +12,7 @@ decks = [
 data = [{"name": n, "text": (root / p).read_text(), "ref": r} for n, p, r in decks]
 blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 tpl = (root / "web/index.template.html").read_text()
-(root / "web/index.html").write_text(tpl.replace("/*DECKS*/", blob))
+# Version the worker and its data by content, so a browser never pairs a new page with an old cached sim.js.
+version = hashlib.sha256(b"".join((root / "web" / f).read_bytes() for f in ("sim.js", "cards.json", "brackets.json"))).hexdigest()[:10]
+(root / "web/index.html").write_text(tpl.replace("/*DECKS*/", blob).replace("/*VERSION*/", version))
 print("built web/index.html")

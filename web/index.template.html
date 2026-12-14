@@ -150,7 +150,7 @@ function call(msg, onProgress) {
   });
 }
 function startWorker() {
-  worker = new Worker("sim.js");
+  worker = new Worker("sim.js?v=/*VERSION*/");
   worker.onmessage = e => {
     const m = e.data;
     if (m.type === "dbprogress") { $("status").textContent = `Loading card database… ${(m.got / 1048576).toFixed(1)} MB`; return; }
@@ -263,7 +263,7 @@ async function score({user = false} = {}) {
     $("verdict").textContent = won ? verdict(r.power) : `It never won in ${SETTINGS.trials.toLocaleString()} games. Is the list complete?`;
     view = won ? {power: r.power} : null;
     drawScale();
-    renderBracket(m.bracket);
+    if (m.bracket) renderBracket(m.bracket);
     stale(false);
     const cmd = m.summary.commanders, n = m.summary.total;
     const gc = m.bracket.checks.find(c => c.label === "Game Changers"), nGc = parseInt(gc && gc.found) || 0;

@@ -692,9 +692,11 @@ function estimateBracket(cards, deck, res, B) {
 
 /* ---------------- worker protocol ---------------- */
 let DB = null, BRACKETS = null;
+// The page loads sim.js?v=<build hash>; data files get the same query so no browser mixes versions.
+const VERSION = typeof self !== "undefined" && self.location ? self.location.search : "";
 async function loadDb(post) {
   if (DB) return DB;
-  const res = await fetch("cards.json");
+  const res = await fetch("cards.json" + VERSION);
   const total = +res.headers.get("Content-Length") || 0;
   const reader = res.body.getReader();
   const chunks = []; let got = 0;
@@ -706,7 +708,7 @@ async function loadDb(post) {
   }
   const text = new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
   DB = new Map(JSON.parse(text).map(r => [r[0].toLowerCase(), r]));
-  BRACKETS = await (await fetch("brackets.json")).json();
+  BRACKETS = await (await fetch("brackets.json" + VERSION)).json();
   post({ type: "dbready", count: DB.size });
   return DB;
 }
