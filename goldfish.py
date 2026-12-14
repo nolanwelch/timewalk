@@ -114,6 +114,45 @@ _BOOL_FIELDS = {f.name for f in fields(Card) if f.type in ("bool", bool)}
 # ---- card database (derived from Forge's card scripts by build_card_db.py) --
 _DB = None
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cards.json.gz")
+COMBO_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "combos.json")
+USE_COMBOS = True          # --no-combos turns off the Commander Spellbook lookup
+LAST_FOUND = []            # combos found in the most recently loaded deck, for --tag
+_COMBOS = None
+
+
+def combo_index():
+    """Winning combos from web/combos.json (see build_combo_db.py), indexed by first card."""
+    global _COMBOS
+    if _COMBOS is None:
+        _COMBOS = {}
+        try:
+            with open(COMBO_PATH, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except FileNotFoundError:
+            return _COMBOS
+        names = data["names"]
+        for cid, *pieces in data["combos"]:
+            ps = [(names[~k if k < 0 else k], k < 0) for k in pieces]
+            _COMBOS.setdefault(ps[0][0], []).append((cid, ps))
+    return _COMBOS
+
+
+def find_combos(cards):
+    """Commander Spellbook combos whose cards are all in the list, smallest first; a combo
+    that contains another found combo is dropped. At most 40, as in sim.js."""
+    in_deck = {c.name for c in cards}
+    cmdrs = {c.name for c in cards if c.commander}
+    hits = [(cid, ps) for n in in_deck for cid, ps in combo_index().get(n, [])
+            if all(name in in_deck and (not must or name in cmdrs) for name, must in ps)]
+    hits.sort(key=lambda h: len(h[1]))
+    kept = []
+    for cid, ps in hits:
+        names = {n for n, _ in ps}
+        if not any(set(k[1]) <= names for k in kept):
+            kept.append((cid, [n for n, _ in ps]))
+        if len(kept) == 40:
+            break
+    return kept
 
 
 def card_db() -> dict:
@@ -253,13 +292,29 @@ def load_cards(path: str):
         sys.exit("Unknown cards; fix the name or add tags after a '|'" + hint +
                  ":\n  " + "\n  ".join(unknown))
 
+    # Combos from Commander Spellbook, unless the list already declares the same one.
+    global LAST_FOUND
+    LAST_FOUND = find_combos(cards) if USE_COMBOS else []
+    declared = set()
+    for spec, _ in combo_specs:
+        ns = []
+        for piece in spec.split("+"):
+            n, _ = clean_name(piece.replace("*", ""))
+            e = lookup(n)
+            ns.append(e["name"] if e else n)
+        declared.add(frozenset(ns))
+    combo_specs += [(names, "Commander Spellbook") for _, names in LAST_FOUND if frozenset(names) not in declared]
+
     # COMBO lines: "COMBO Thassa's Oracle + Demonic Consultation"; '*' marks hold.
     by_name = {c.name: c for c in cards}
     for i, (spec, where) in enumerate(combo_specs, 1):
         cname = f"combo{i}"
-        for piece in spec.split("+"):
-            star = "*" in piece
-            pname, _ = clean_name(piece.replace("*", ""))
+        for piece in (spec if isinstance(spec, list) else spec.split("+")):
+            star = not isinstance(spec, list) and "*" in piece
+            if isinstance(spec, list):
+                pname = piece
+            else:
+                pname, _ = clean_name(piece.replace("*", ""))
             entry = lookup(pname)
             pname = entry["name"] if entry else pname
             if pname not in by_name:
@@ -305,6 +360,9 @@ def tag_report(path: str):
         print(format_card(c, n))
         if not c.land and not c.creature and not any(getattr(c, k) for k in SIMULATED):
             blank.append(c.name)
+    if LAST_FOUND:
+        print("\n# Combos found on Commander Spellbook (https://commanderspellbook.com/combo/<id>):\n#   "
+              + "\n#   ".join(f"{' + '.join(names)}  ({cid})" for cid, names in LAST_FOUND))
     if blank:
         print("\n# These cards have no simulated effect. If they matter, add tags after"
               " a '|' in your decklist:\n#   " + "\n#   ".join(blank))
@@ -893,9 +951,13 @@ def main():
     ap.add_argument("--removal-start", type=int, default=3)
     ap.add_argument("--wipe-rounds", type=int, nargs="*", default=[7])
     ap.add_argument("--counter-rate", type=float, default=0.15)
+    ap.add_argument("--no-combos", action="store_true",
+                    help="don't look up combos from Commander Spellbook (web/combos.json); use only COMBO lines")
     ap.add_argument("--show-game", type=int, metavar="SEED",
                     help="print a play-by-play goldfish game for each deck and exit")
     args = ap.parse_args()
+    global USE_COMBOS
+    USE_COMBOS = not args.no_combos
 
     if args.tag:
         for path in args.decks:

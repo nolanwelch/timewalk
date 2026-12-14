@@ -80,8 +80,9 @@ function lookup(db, name) {
   return e;
 }
 
-/* Returns {cards, errors, unknown}. db: Map lowercased name -> [name, tagString]. */
-function loadCards(text, db) {
+/* Returns {cards, errors, unknown, found}. db: Map lowercased name -> [name, tagString].
+ * cdb (optional): web/combos.json; winning combos it finds in the list are added to any COMBO lines. */
+function loadCards(text, db, cdb) {
   let cards = [];
   const combos = [], unknown = [], errors = [], etbwin = new Set();
   const entries = [];               // [{card, name, kw, count, block}] to find an MTGO-style commander
@@ -130,11 +131,16 @@ function loadCards(text, db) {
     nu.override = e.card.override;
     cards = cards.map(c => (c === e.card ? nu : c));
   }
+  const found = cdb ? findCombos(cards, cdb) : [];
+  const declared = new Set();
+  for (const [spec] of combos) declared.add(spec.split("+").map(p => {
+    const n = cleanName(p.replace(/\*/g, "")).name, e = lookup(db, n); return e ? e[0] : n; }).sort().join("\n"));
+  for (const f of found) if (!declared.has([...f.cards].sort().join("\n"))) combos.push([f.cards, "Commander Spellbook"]);
   combos.forEach(([spec, where], i) => {
     const cname = `combo${i + 1}`;
-    for (const piece of spec.split("+")) {
-      const star = piece.includes("*");
-      let pname = cleanName(piece.replace(/\*/g, "")).name;
+    for (const piece of Array.isArray(spec) ? spec : spec.split("+")) {
+      const star = !Array.isArray(spec) && piece.includes("*");
+      let pname = Array.isArray(spec) ? piece : cleanName(piece.replace(/\*/g, "")).name;
       const e = lookup(db, pname);
       if (e) pname = e[0];
       const old = cards.find(c => c.name === pname);
@@ -144,7 +150,36 @@ function loadCards(text, db) {
       cards = cards.map(c => (c === old ? nu : c));
     }
   });
-  return { cards, errors, unknown: unknown.map(u => `${u.where}: ${u.name}` + suggest(db, u.name)) };
+  return { cards, errors, unknown: unknown.map(u => `${u.where}: ${u.name}` + suggest(db, u.name)), found };
+}
+
+/* Winning combos from Commander Spellbook whose cards are all in the list. Keeps only the
+ * smallest ones (a combo that contains another found combo adds nothing), at most 40. */
+const comboIndex = new WeakMap();
+function findCombos(cards, cdb) {
+  let idx = comboIndex.get(cdb);
+  if (!idx) {
+    idx = new Map();
+    for (const [id, ...pieces] of cdb.combos) {
+      const c = {id, pieces: pieces.map(k => ({name: cdb.names[k < 0 ? ~k : k], cmdr: k < 0}))};
+      const first = c.pieces[0].name;
+      if (!idx.has(first)) idx.set(first, []);
+      idx.get(first).push(c);
+    }
+    comboIndex.set(cdb, idx);
+  }
+  const inDeck = new Set(cards.map(c => c.name)), cmdrs = new Set(cards.filter(c => c.commander).map(c => c.name));
+  const hits = [];
+  for (const name of inDeck) for (const c of idx.get(name) || [])
+    if (c.pieces.every(p => inDeck.has(p.name) && (!p.cmdr || cmdrs.has(p.name)))) hits.push(c);
+  hits.sort((a, b) => a.pieces.length - b.pieces.length);
+  const kept = [];
+  for (const h of hits) {
+    const set = new Set(h.pieces.map(p => p.name));
+    if (!kept.some(k => k.cards.every(n => set.has(n)))) kept.push({id: h.id, cards: h.pieces.map(p => p.name)});
+    if (kept.length === 40) break;
+  }
+  return kept;
 }
 
 /* "did you mean" for a misspelled name: the closest card name by edit distance, if it's close. */
@@ -673,9 +708,9 @@ function estimateBracket(cards, deck, res, B) {
   add("Extra turns", turns.length ? `${turns.length}: ${turns.join(", ")}` : "none",
     turns.length >= 4 ? 4 : 2,
     turns.length >= 4 ? "enough to chain, which Bracket 3 rules out" : turns.length ? "a few, not chained, are fine in Bracket 2" : "none found");
-  add("Two-card combos", twoCard.length ? twoCard.map(p => p.join(" + ")).join("; ") : "none declared",
+  add("Two-card combos", twoCard.length ? twoCard.map(p => p.join(" + ")).join("; ") : "none found",
     twoCard.length ? 3 : 2,
-    twoCard.length ? "none in Brackets 1–2; Bracket 3 only if they can't come together early (the speed check below)" : "only COMBO lines you add are checked");
+    twoCard.length ? "none in Brackets 1–2; Bracket 3 only if they can't come together early (the speed check below)" : "from Commander Spellbook and your COMBO lines");
   const p6 = before(6), p4 = before(4), p8 = before(8);
   const speed = p4 > 0.25 ? 5 : p6 > 0.25 ? 4 : p8 > 0.25 ? 3 : 2;
   const pct = x => `${Math.round(100 * x)}%`;
@@ -691,7 +726,7 @@ function estimateBracket(cards, deck, res, B) {
 }
 
 /* ---------------- worker protocol ---------------- */
-let DB = null, BRACKETS = null;
+let DB = null, BRACKETS = null, COMBOS = null;
 // The page loads sim.js?v=<build hash>; data files get the same query so no browser mixes versions.
 const VERSION = typeof self !== "undefined" && self.location ? self.location.search : "";
 async function loadDb(post) {
@@ -709,6 +744,7 @@ async function loadDb(post) {
   const text = new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
   DB = new Map(JSON.parse(text).map(r => [r[0].toLowerCase(), r]));
   BRACKETS = await (await fetch("brackets.json" + VERSION)).json();
+  try { COMBOS = await (await fetch("combos.json" + VERSION)).json(); } catch { COMBOS = null; }   // scoring still works without it
   post({ type: "dbready", count: DB.size });
   return DB;
 }
@@ -717,11 +753,11 @@ const refCache = new Map();
 async function handle(msg, post) {
   const db = await loadDb(post);
   if (msg.type === "parse" || msg.type === "score" || msg.type === "game") {
-    const parsed = loadCards(msg.text, db);
+    const parsed = loadCards(msg.text, db, COMBOS);
     const view = parsed.cards.map(c => ({ name: c.name, tags: tagString(c), land: c.land,
       commander: c.commander, override: c.override,
       modeled: SIMULATED.some(k => (k === "combo" ? c.combo.length : c[k])) || (c.creature && c.power >= 3) || c.land }));
-    const info = { errors: parsed.errors, unknown: parsed.unknown, cards: view,
+    const info = { errors: parsed.errors, unknown: parsed.unknown, cards: view, combos: parsed.found,
       summary: summarize(parsed.cards) };
     if (msg.type === "parse" || parsed.unknown.length || parsed.errors.length || !parsed.cards.length) {
       post({ type: "parsed", id: msg.id, ...info });
@@ -740,7 +776,7 @@ async function handle(msg, post) {
     const of = refCache.has(key) ? 4 : 8;
     const tick = () => post({ type: "progress", id: msg.id, done: ++steps, of });
     if (!refCache.has(key)) {
-      const ref = buildDeck(loadCards(msg.refText, db).cards);
+      const ref = buildDeck(loadCards(msg.refText, db, COMBOS).cards);
       refCache.set(key, measure(ref, ref, s, null, tick));
       refCache.get(key).deck = ref;
     }

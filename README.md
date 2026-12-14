@@ -60,7 +60,7 @@ Paste a Moxfield, Archidekt or MTGO-style export. Each card name is looked up in
 - Archidekt's `[Commander]` category and MTGO's commander (a single card after the last blank line) are found automatically. Moxfield's plain-text export leaves the commander out, so mark it yourself with any of these: a first line like `Commander: Loki, the Deceiver`; a `Commander` header followed by the name, ended by a blank line or a `Deck` header; or `*CMDR*` after the card's name. Sideboard, maybeboard and tokens sections are skipped.
 - Misspelled names are reported with the closest real card name.
 - Names match with or without accents (`Lim-Dul` finds Lim-Dûl), and split or double-faced cards match on their front face.
-- Declare combos on their own lines: `COMBO Thassa's Oracle + Demonic Consultation`. Instants, sorceries and cards that win when they enter are automatically held for the combo turn. Add `*` to a piece to hold it too.
+- Combos are found automatically (see below). To add one it misses, declare it on its own line: `COMBO Thassa's Oracle + Demonic Consultation`. Instants, sorceries and cards that win when they enter are automatically held for the combo turn. Add `*` to a piece to hold it too.
 - To fix or add tags for one card, put them after a `|`, as in `1 Sylvan Library | draw_per_turn=1`. They override the looked-up tags.
 - Run `--tag` once per deck. It prints every card's tags and lists cards that got no simulated effect, so you can check what the simulator thinks each card does.
 
@@ -74,6 +74,18 @@ git -C forge sparse-checkout set forge-gui/res/cardsfolder
 python3 build_card_db.py forge/forge-gui/res/cardsfolder cards.json.gz
 ```
 
+
+## Combos from Commander Spellbook
+
+Combos come from [Commander Spellbook](https://commanderspellbook.com), the database behind EDHREC's combo pages. `build_combo_db.py` downloads its bulk export and writes `web/combos.json`. It keeps combos that are Commander-legal, use 2 to 4 cards, and win: "Win the game", "Each opponent loses the game", or an infinite or near-infinite damage or life-loss loop. Infinite mana on its own doesn't count, but the larger combos that turn it into a win do.
+
+When a deck is scored, every kept combo whose cards are all in the list is added to its `COMBO` lines (a combo that needs a card to be the commander only counts if it is). Only the smallest are kept: a combo that contains another found combo adds nothing. The simulator treats a combo as a win once its cards are all on the battlefield or cast in one turn, so it ignores the board states some combos also need. `--tag` lists the combos found, and `--no-combos` turns the lookup off.
+
+A GitHub Actions workflow (`.github/workflows/combos.yml`) refreshes the file every Monday and on demand, rebuilds the page, and commits the result, which redeploys the site. To refresh it by hand:
+
+```
+python3 build_combo_db.py && python3 web/build.py
+```
 
 ## Hand-tagged deck format
 

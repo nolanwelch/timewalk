@@ -13,6 +13,6 @@ data = [{"name": n, "text": (root / p).read_text(), "ref": r} for n, p, r in dec
 blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 tpl = (root / "web/index.template.html").read_text()
 # Version the worker and its data by content, so a browser never pairs a new page with an old cached sim.js.
-version = hashlib.sha256(b"".join((root / "web" / f).read_bytes() for f in ("sim.js", "cards.json", "brackets.json"))).hexdigest()[:10]
+version = hashlib.sha256(b"".join((root / "web" / f).read_bytes() for f in ("sim.js", "cards.json", "brackets.json", "combos.json"))).hexdigest()[:10]
 (root / "web/index.html").write_text(tpl.replace("/*DECKS*/", blob).replace("/*VERSION*/", version))
 print("built web/index.html")
