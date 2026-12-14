@@ -113,6 +113,14 @@ Text after `#` is a comment. Colors, color pips and card types beyond what the t
 - The pilot plays greedily from a fixed priority list: mana first, then tutors, engines, combo pieces, draw, threats.
 - Interference is measured against the reference deck only. It counts the effect of your interaction on that deck's clock, even after you would already have won.
 
+## Website
+
+The web page lives in `web/` and is served at **https://timewalk.nwe.dev** as a static site on Cloudflare Workers (`wrangler.jsonc`). Cloudflare's Git integration redeploys it on every push to `main`.
+
+- `web/index.html` is generated: edit `web/index.template.html` and the deck files, then run `npm run build` (or `python3 web/build.py`) and commit the result.
+- `web/sim.js` is a JavaScript port of `goldfish.py`; if you change the simulator, change both.
+- To preview locally: `npm install`, then `npm run dev`.
+
 ## License
 
 GPL-3.0; see `LICENSE`. The card database (`cards.json.gz`, `web/cards.json`) is derived from the card scripts of [Forge](https://github.com/Card-Forge/forge), which is also GPL-3.0.

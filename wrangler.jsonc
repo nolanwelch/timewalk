@@ -1,0 +1,15 @@
+// Cloudflare Workers static-assets site for the Time Walk meter.
+// AI-generated config (Claude, December 2026). Deployed by Cloudflare's Git
+// integration on every push to main; serves the files in web/.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "timewalk",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./web",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    { "pattern": "timewalk.nwe.dev", "custom_domain": true }
+  ]
+}
