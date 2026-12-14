@@ -77,7 +77,7 @@ python3 build_card_db.py forge/forge-gui/res/cardsfolder cards.json.gz
 
 ## Combos from Commander Spellbook
 
-Combos come from [Commander Spellbook](https://commanderspellbook.com), the database behind EDHREC's combo pages. `build_combo_db.py` downloads its bulk export and writes `web/combos.json`. It keeps combos that are Commander-legal, use 2 to 4 cards, and win: "Win the game", "Each opponent loses the game", or an infinite or near-infinite damage or life-loss loop. Infinite mana on its own doesn't count, but the larger combos that turn it into a win do.
+Combos come from [Commander Spellbook](https://commanderspellbook.com), the database behind EDHREC's combo pages. `build_combo_db.py` downloads its bulk export and writes `web/combos.json`. It keeps combos that are Commander-legal, use 2 to 4 cards, and win: "Win the game", "Each opponent loses the game", an infinite or near-infinite damage or life-loss loop, infinite turns, or infinite mana. Infinite mana counts because nearly every deck that assembles it has something to spend it on, and the bracket rules treat those combos as two-card combos too.
 
 When a deck is scored, every kept combo whose cards are all in the list is added to its `COMBO` lines (a combo that needs a card to be the commander only counts if it is). Only the smallest are kept: a combo that contains another found combo adds nothing. The simulator treats a combo as a win once its cards are all on the battlefield or cast in one turn, so it ignores the board states some combos also need. `--tag` lists the combos found, and `--no-combos` turns the lookup off.
 

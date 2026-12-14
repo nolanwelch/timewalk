@@ -9,9 +9,10 @@ keeps the combos that win, with 2 to 4 cards, in a compact form that
 goldfish.py and web/sim.js read to find combos in a decklist automatically.
 
 A combo is kept when one of its results is a win: "Win the game", "Each
-opponent loses the game", or an infinite or near-infinite damage or life-loss
-loop. Infinite mana on its own doesn't count; the combos that add a card to
-turn that mana into a win are separate entries and are kept.
+opponent loses the game", an infinite or near-infinite damage or life-loss
+loop, infinite turns, or infinite mana. Infinite mana counts because nearly
+every deck that assembles it has something to spend it on, and the Commander
+bracket rules treat those combos as two-card combos too.
 
 Usage:
   python3 build_combo_db.py                      # download the bulk file
@@ -36,7 +37,8 @@ WIN = re.compile(
     r"|target opponent loses the game"
     r"|(near-)?infinite (combat )?damage( to (each opponent|opponents|one opponent|all players|any target))?"
     r"|(near-)?infinite (lifeloss|life loss)( for (each|target) opponent)?"
-    r"|infinite turns)$", re.I)
+    r"|infinite turns"
+    r"|infinite( \w+)? mana.*)$", re.I)
 
 
 def norm(name: str) -> str:
