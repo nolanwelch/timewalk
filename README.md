@@ -114,6 +114,18 @@ Text after `#` is a comment. Colors, color pips and card types beyond what the t
 - The pilot plays greedily from a fixed priority list: mana first, then tutors, engines, combo pieces, draw, threats.
 - Interference is measured against the reference deck only. It counts the effect of your interaction on that deck's clock, even after you would already have won.
 
+## Bracket estimate (web page)
+
+The page also estimates the deck's official Commander bracket. The estimate is the highest bracket any of these checks requires, and it's never Bracket 1, since Exhibition is about intent:
+
+- **Game Changers:** none allows Brackets 1–2, one to three needs Bracket 3, more needs Bracket 4+. The list is in `web/brackets.json`: the 53 cards as last changed by Wizards on 9 February 2026.
+- **Mass land denial:** any needs Bracket 4+. This uses Wizards' five named examples plus a short list of similar cards; it's a heuristic, not an official list.
+- **Extra turns:** four or more extra-turn cards are treated as chaining, which needs Bracket 4+.
+- **Two-card combos:** any declared COMBO with two pieces needs Bracket 3+.
+- **Speed:** against the simulated table, if the deck wins before turn 8, 6 or 4 in more than a quarter of games, it needs Bracket 3, 4, or 4–5. These are the official expected minimum game lengths.
+
+A deck at Bracket 4+ with POWER of +9 or more is shown as "4–5": it plays at competitive speed, and only its intent decides 4 or 5. The Python tool doesn't compute brackets yet.
+
 ## Website
 
 The web page lives in `web/` and is served at **https://timewalk.nwe.dev** as a static site on Cloudflare Workers (`wrangler.jsonc`). Cloudflare's Git integration redeploys it on every push to `main`.

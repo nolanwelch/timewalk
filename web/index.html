@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Time Walk meter</title>
-<meta name="claude:search" content="A Commander (EDH) deck power calculator. Paste a decklist and it simulates thousands of games to score the deck in Time Walks, the number of turns sooner it wins than a standard reference deck of average strength, shown on a clock dial with a kill-turn chart. It also shows how each card was read, a play-by-play sample game, and a history of scored decks. Similar to a power level or bracket calculator.">
+<meta name="claude:search" content="A Commander (EDH) deck power calculator. Paste a decklist and it simulates thousands of games to score the deck in Time Walks, the number of turns sooner it wins than a standard reference deck of average strength, shown on a power ruler with landmark decks, a turn track and a kill-turn chart. It also estimates the deck's official Commander bracket, shows how each card was read, a play-by-play sample game, and a history of scored decks. Similar to a power level or bracket calculator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -43,7 +43,10 @@ select,input{min-height:44px;border-radius:10px;border:1px solid var(--line);bac
 textarea{width:100%;height:clamp(260px,42vh,440px);border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:12px;font:15px/1.45 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
 #status{min-height:1.5em;font-size:14px}
 .meter{display:grid;gap:14px;justify-items:center}
-#dial{width:min(100%,420px);height:auto;display:block}
+#scale,#track{width:100%;display:block;overflow:visible}
+#scale{height:132px}#track{height:118px}
+.cap{margin:0;width:100%;font-size:14px;color:#dbe6ff}
+.cap b{color:#fff}
 .big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;justify-content:center}
 #power{font:700 clamp(56px,9vw,92px)/1 Inter,sans-serif;letter-spacing:-.02em}
 .big span:last-child{font-size:18px;color:#dbe6ff}
@@ -92,11 +95,13 @@ details.set summary{min-height:44px;display:flex;align-items:center;cursor:point
     <div id="status" role="status"></div>
   </div>
   <div class="meter">
-    <svg id="dial" viewBox="0 0 320 320" role="img" aria-label="Kill-round clock"></svg>
-    <p id="dialcap" class="small" style="margin:-6px 0 0;color:#dbe6ff;text-align:center"></p>
     <div class="big"><span id="power">–</span><span>Time Walks</span></div>
     <p class="small" style="margin:-8px 0 0;color:#dbe6ff;text-align:center">turns ahead of the standard reference deck, at a table that fights back</p>
     <p id="verdict"></p>
+    <p class="cap"><b>Where it sits.</b> Landmarks were scored with the Standard table.</p>
+    <svg id="scale" role="img" aria-label="Power ruler from −10 to +14 Time Walks"></svg>
+    <p class="cap"><b>Turn track.</b> The round each deck usually wins on. The shaded rounds are the gap between your deck and the reference deck.</p>
+    <svg id="track" role="img" aria-label="Turn track, rounds 1 to 20"></svg>
     <div class="figs">
       <div class="fig"><b id="fSpeed">–</b><span>speed, solo</span></div>
       <div class="fig"><b id="fFrag">–</b><span>turns lost to the table</span></div>
@@ -107,6 +112,39 @@ details.set summary{min-height:44px;display:flex;align-items:center;cursor:point
 </div>
 </div>
 </header>
+
+<style>
+#bracket{background:var(--panel)}
+.bk{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);gap:clamp(16px,3vw,40px);align-items:start}
+@media(max-width:860px){.bk{grid-template-columns:minmax(0,1fr)}}
+.bnum{display:flex;align-items:center;gap:16px}
+.bnum b{font:700 clamp(64px,9vw,96px)/1 Inter,sans-serif;color:var(--field);white-space:nowrap;flex:none}
+.bnum b.range{font-size:clamp(52px,7vw,76px)}
+:root[data-theme=dark] .bnum b{color:var(--blue)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .bnum b{color:var(--blue)}}
+.bnum span{font:700 clamp(26px,3.4vw,36px)/1.1 Cinzel,Georgia,serif}
+.steps{display:flex;gap:6px;margin:14px 0}
+.steps i{flex:1;height:10px;border-radius:5px;background:var(--line)}
+.steps i.on{background:var(--coral)}
+.checks{display:grid;gap:0}
+.check{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:12px 0;border-top:1px solid var(--line)}
+.check h3{margin:0;font-size:16px}
+.check p{margin:0;font-size:14px;color:var(--soft);grid-column:1}
+.check .found{color:var(--ink);overflow-wrap:anywhere}
+.chip{grid-row:1/span 3;grid-column:2;align-self:center;min-width:64px;text-align:center;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px;background:var(--bg);border:1px solid var(--line)}
+.chip.top{background:var(--coral);border-color:var(--coral);color:#fff}
+</style>
+<section class="band" id="bracket">
+<div class="wrap bk">
+  <div>
+    <h2>Bracket estimate</h2>
+    <div class="bnum"><b id="bNum">–</b><span id="bName"></span></div>
+    <div class="steps" id="bSteps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <p class="small muted" id="bNote">The estimate is the highest bracket that any check on the right requires. Bracket 1 (Exhibition) is about a deck's theme and intent, so it's never assigned automatically; any deck here could be a 1 if built that way.</p>
+  </div>
+  <div class="checks" id="bChecks"><p class="muted">Score a deck to see the checks.</p></div>
+</div>
+</section>
 
 <style>
 #curve{width:100%;height:300px;display:block}
@@ -199,6 +237,7 @@ footer p{max-width:75ch}
 <footer class="band">
 <div class="wrap small">
   <p><b style="color:#fff">How the score works.</b> A Time Walk is one turn of clock: the extra turn the card Time Walk gives you. The standard reference deck, at 0, is the unmodified Veloci-Ramp-Tor precon from The Lost Caverns of Ixalan, chosen because it wins about 25% of tracked four-player games, exactly the fair share (playgroup.gg). T* is a discounted kill round, −log<sub>b</sub> E[b<sup>−T</sup>], which rewards fast starts and gives games the deck never wins (within 20 rounds) a value of 0. POWER = (baseline T* − your T*, both against the table) + weight × (turns your interaction adds to the baseline deck's clock, relative to the baseline's own).</p>
+  <p><b style="color:#fff">Brackets.</b> Checks follow Wizards' Commander Brackets beta: the 53-card Game Changers list as last changed on 9 February 2026, no mass land denial below Bracket 4 (Wizards' examples plus a short list of similar cards), no chained extra turns in Bracket 3, no two-card combos in Brackets 1–2, and the expected minimum game length per bracket (9, 8, 6 and 4 turns for Brackets 1–4). Two-card combos are only checked when you declare them with a COMBO line.</p>
   <p><b style="color:#fff">Limits.</b> This is a goldfish model, not a rules engine: no blockers, colors or commander damage, opponents are one 120-life pool, and tags say what a card does more reliably than how much. Card tags are derived from the scripts of <a href="https://github.com/Card-Forge/forge">Forge</a> (GPL-3.0).</p>
   <p>AI-generated: Claude built this tool and its scoring model for Nolan (December 2026). Check it against your own games before trusting the numbers.</p>
 </div>
@@ -281,31 +320,69 @@ $("example").addEventListener("change", e => {
 $("deck").addEventListener("input", () => store.set("draft", {text: $("deck").value, name: $("deckname").value}));
 $("deckname").addEventListener("input", () => store.set("draft", {text: $("deck").value, name: $("deckname").value}));
 
-/* ---------- dial ---------- */
-function polar(t, r) { const a = (Math.min(t, 20) / 20) * 2 * Math.PI - Math.PI / 2; return [160 + r * Math.cos(a), 160 + r * Math.sin(a)]; }
-function drawDial(you, base) {
-  const ticks = [];
-  for (let i = 1; i <= 20; i++) {
-    const [x1, y1] = polar(i, 128), [x2, y2] = polar(i, i % 5 ? 136 : 142), [tx, ty] = polar(i, 112);
-    ticks.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="${i % 5 ? 2 : 3}" opacity=".8"/>`);
-    if (i % 5 === 0) ticks.push(`<text x="${tx}" y="${ty}" fill="#dbe6ff" font-size="15" text-anchor="middle" dominant-baseline="central" font-family="Cinzel,serif">${i}</text>`);
+/* ---------- power ruler and turn track ---------- */
+const LANDMARKS = [
+  {v: -4.0, name: "weakest precon"}, {v: 0, name: "reference deck"},
+  {v: 3.1, name: "tuned casual"}, {v: 11.9, name: "cEDH"},
+];
+const BANDS = [[-10, -1, .10], [-1, 1, .2], [1, 3, .3], [3, 6, .42], [6, 9, .56], [9, 14, .72]];
+let view = null;              // {power, tGold, tDis, base} of the last score
+const tx = (x, W, pad = 8) => x < 70 ? ["start", Math.max(pad, x - 6)] : x > W - 70 ? ["end", Math.min(W - pad, x + 6)] : ["middle", x];
+function drawScale() {
+  const svg = $("scale"), W = svg.clientWidth || 400, H = 132, L = 10, R = 10, lo = -10, hi = 14, ty = 62;
+  const x = v => L + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (W - L - R);
+  let g = BANDS.map(([a, b, o], i) =>
+    `<rect x="${x(a)}" y="${ty}" width="${x(b) - x(a)}" height="14" fill="#fff" opacity="${o}" ${i === 0 ? 'rx="7"' : i === BANDS.length - 1 ? 'rx="7"' : ""}/>`).join("");
+  for (let v = -8; v <= 12; v += 4)
+    g += `<text x="${x(v)}" y="${H - 4}" fill="#bcd0f5" font-size="12" text-anchor="middle">${v > 0 ? "+" + v : v < 0 ? "−" + -v : "0"}</text>`;
+  const rows = [[], []];      // stagger landmark labels on two rows
+  for (const m of LANDMARKS) {
+    const px = x(m.v), w = m.name.length * 6.6 + 10;
+    const row = rows[0].some(([a, b]) => px - w / 2 < b && px + w / 2 > a) ? 1 : 0;
+    rows[row].push([px - w / 2, px + w / 2]);
+    const y = row ? 14 : 32, [anc, lx] = tx(px, W);
+    g += `<line x1="${px}" x2="${px}" y1="${y + 6}" y2="${ty}" stroke="#fff" stroke-opacity=".5"/>
+      <text x="${lx}" y="${y}" fill="#dbe6ff" font-size="12.5" text-anchor="${anc}">${m.name}</text>`;
   }
-  let arc = "", hands = "";
-  const hand = (t, color, w, len) => { const [x, y] = polar(t, len); return `<line x1="160" y1="160" x2="${x}" y2="${y}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>`; };
-  if (you != null) {
-    const a = Math.min(you, 20), b = Math.min(base, 20);
-    const lo = Math.min(a, b), hi = Math.max(a, b);
-    const [x1, y1] = polar(lo, 100), [x2, y2] = polar(hi, 100);
-    const large = (hi - lo) > 10 ? 1 : 0;
-    arc = `<path d="M160 160 L${x1} ${y1} A100 100 0 ${large} 1 ${x2} ${y2} Z" fill="${a <= b ? "#ff5a4e" : "#9fb0cb"}" opacity=".35"/>`;
-    hands = hand(b, "#bcd0f5", 4, 96) + hand(a, "#ff5a4e", 7, 104);
+  if (view) {
+    const px = x(view.power), label = `your deck ${fmt(view.power)}`, w = label.length * 7.4 + 18;
+    const bx = Math.max(0, Math.min(W - w, px - w / 2));
+    g += `<line x1="${px}" x2="${px}" y1="${ty - 6}" y2="${ty + 20}" stroke="#ff5a4e" stroke-width="4" stroke-linecap="round"/>
+      <rect x="${bx}" y="${ty + 22}" width="${w}" height="24" rx="12" fill="#ff5a4e"/>
+      <text x="${bx + w / 2}" y="${ty + 38.5}" fill="#fff" font-size="13.5" font-weight="700" text-anchor="middle">${label}</text>`;
   }
-  $("dialcap").innerHTML = you == null ? "Solo kill round: score a deck to set the hands." :
-    `Solo kill round: <b style="color:#ff8a80">your deck ~${you === Infinity ? "20+" : you.toFixed(1)}</b> · <span style="color:#bcd0f5">reference deck ${base.toFixed(1)}</span>`;
-  const center = "";
-  $("dial").innerHTML = `<circle cx="160" cy="160" r="150" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.35)" stroke-width="2"/>
-    ${ticks.join("")}${arc}${hands}<circle cx="160" cy="160" r="8" fill="#fff"/>${center}`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = g;
 }
+function drawTrack() {
+  const svg = $("track"), W = svg.clientWidth || 400, H = 118, L = 2, R = 2, cy = 34, ch = 26;
+  const cw = (W - L - R) / 20, cx = t => Math.min(W - 8, L + (Math.min(t, 20.4) - 0.5) * cw);
+  let g = "";
+  if (view) {
+    const a = Math.min(view.tGold, 20.4), b = Math.min(view.base, 20.4);
+    g += `<rect x="${cx(Math.min(a, b))}" y="${cy - 3}" width="${Math.abs(cx(a) - cx(b))}" height="${ch + 6}" rx="6" fill="${a <= b ? "#ff5a4e" : "#9fb0cb"}" opacity=".55"/>`;
+  }
+  for (let r = 1; r <= 20; r++) {
+    const show = cw >= 22 || r === 1 || r % 5 === 0;
+    g += `<rect x="${L + (r - 1) * cw + 1}" y="${cy}" width="${cw - 2}" height="${ch}" rx="4" fill="#fff" opacity=".14"/>` +
+      (show ? `<text x="${L + (r - .5) * cw}" y="${cy + 17.5}" fill="#fff" font-size="12" text-anchor="middle">${r}</text>` : "");
+  }
+  if (view) {
+    const rd = t => t > 20 ? "20+" : t.toFixed(1);
+    const bx = cx(view.base), [ba, bl] = tx(bx, W, 2);
+    g += `<path d="M${bx} ${cy - 2} l-6 -9 h12 z" fill="#dbe6ff"/><text x="${bl}" y="${cy - 16}" fill="#dbe6ff" font-size="12.5" text-anchor="${ba}">reference ~${rd(view.base)}</text>`;
+    const sx = cx(view.tGold), [sa, sl] = tx(sx, W, 2);
+    g += `<path d="M${sx} ${cy + ch + 2} l-7 10 h14 z" fill="#ff5a4e"/><text x="${sl}" y="${cy + ch + 27}" fill="#fff" font-size="12.5" font-weight="700" text-anchor="${sa}">you, solo ~${rd(view.tGold)}</text>`;
+    const dx = cx(view.tDis), [da, dl] = tx(dx, W, 2);
+    g += `<circle cx="${dx}" cy="${cy + ch + 40}" r="5" fill="none" stroke="#ff5a4e" stroke-width="2.5"/><line x1="${dx}" x2="${dx}" y1="${cy + ch + 2}" y2="${cy + ch + 35}" stroke="#ff5a4e" stroke-dasharray="3 3"/>
+      <text x="${da === "end" ? dl - 10 : dl + 10}" y="${cy + ch + 44}" fill="#dbe6ff" font-size="12.5" text-anchor="${da === "middle" ? "start" : da}">you vs the table ~${rd(view.tDis)}</text>`;
+  }
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = g;
+}
+function drawMeter() { drawScale(); drawTrack(); }
+const meterObserver = new ResizeObserver(drawMeter);
+meterObserver.observe($("scale"));
 
 /* ---------- kill curve ---------- */
 function cdf(ts) { return Array.from({length: 20}, (_, i) => ts.filter(t => t <= i + 1).length / ts.length); }
@@ -365,6 +442,21 @@ document.querySelector(".filters").addEventListener("click", e => {
   renderGrid();
 });
 
+/* ---------- bracket ---------- */
+function renderBracket(b) {
+  $("bNum").textContent = b.range || b.estimate;
+  $("bNum").classList.toggle("range", !!b.range);
+  $("bName").textContent = b.range ? "Optimized or cEDH" : b.name;
+  const hi = b.range ? 5 : b.estimate;
+  [...$("bSteps").children].forEach((el, i) => el.classList.toggle("on", i + 1 <= hi));
+  $("bNote").textContent = (b.range ? "Bracket 4 or 5: it plays at competitive speed. Call it 5 only if it's built for the cEDH metagame. " : "") +
+    "The estimate is the highest bracket that any check requires. Bracket 1 (Exhibition) is about theme and intent, so it's never assigned automatically.";
+  const top = Math.max(...b.checks.map(c => c.implies));
+  $("bChecks").innerHTML = b.checks.map(c => `<div class="check"><h3>${esc(c.label)}</h3>
+    <span class="chip ${c.implies === top && top > 2 ? "top" : ""}">${c.implies === 5 ? "4–5" : c.implies + (c.implies === 2 ? "" : "+")}</span>
+    <p class="found">${esc(c.found)}</p><p>${esc(c.why)}</p></div>`).join("");
+}
+
 /* ---------- scoring ---------- */
 function verdict(p) {
   if (p < -1) return "Weaker than the reference deck: below an average store-bought deck.";
@@ -400,8 +492,10 @@ async function score() {
     const sorted = [...r.gold].sort((a, c) => a - c), med = sorted[Math.floor(sorted.length / 2)];
     $("fKill").textContent = med === Infinity ? "20+" : med;
     $("curveTitle").textContent = r.tGold < b.tGold ? `Wins about ${(b.tGold - r.tGold).toFixed(1)} rounds sooner than the reference deck` : `Wins about ${(r.tGold - b.tGold).toFixed(1)} rounds later than the reference deck`;
-    drawDial(r.tGold, b.tGold);
+    view = {power: r.power, tGold: r.tGold, tDis: r.tDis, base: b.tGold};
+    drawMeter();
     drawCurve();
+    renderBracket(m.bracket);
     renderCards(m);
     const deckSize = m.summary.total;
     const cmd = m.summary.commanders;
@@ -411,7 +505,7 @@ async function score() {
       (deckSize !== 100 ? esc(` The list has ${deckSize} cards, not 100.`) : "");
     const name = $("deckname").value.trim() || "Untitled deck";
     const hist = store.get("history", []).filter(h => h.name !== name);
-    hist.unshift({name, power: r.power, speed: r.speed, text});
+    hist.unshift({name, power: r.power, speed: r.speed, bracket: m.bracket.range || m.bracket.estimate, text});
     store.set("history", hist.slice(0, 20));
     renderHistory();
   } catch (err) {
@@ -430,10 +524,10 @@ function renderHistory() {
   $("history").innerHTML = hist.map((h, i) => {
     const z = 100 * (0 - lo) / (hi - lo), v = 100 * (h.power - lo) / (hi - lo);
     const left = Math.min(z, v), width = Math.max(1, Math.abs(v - z));
-    return `<button class="bar" data-h="${i}" style="all:unset;cursor:pointer;display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.2em;gap:10px;align-items:center;min-height:44px">
+    return `<button class="bar" data-h="${i}" style="all:unset;cursor:pointer;display:grid;grid-template-columns:8.5em minmax(0,1fr) 5.6em;gap:10px;align-items:center;min-height:44px">
       <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.name)}</span>
       <div class="t" style="position:relative"><i style="position:absolute;left:${left}%;width:${width}%;background:${h.power >= 0 ? "var(--coral)" : "var(--soft)"}"></i></div>
-      <b>${fmt(h.power)}</b></button>`;
+      <b>${fmt(h.power)}${h.bracket ? `<span class="muted" style="font-weight:500"> · B${esc(h.bracket)}</span>` : ""}</b></button>`;
   }).join("");
 }
 $("history").addEventListener("click", e => {
@@ -467,7 +561,7 @@ writeSettings({...DEFAULTS, ...store.get("settings", {})});
 const draft = store.get("draft", null);
 const start = draft && draft.text ? draft : {text: DECKS[1].text, name: DECKS[1].name};
 $("deck").value = start.text; $("deckname").value = start.name;
-drawDial(null, null);
+drawMeter();
 renderHistory();
 startWorker();
 score().then(playGame);

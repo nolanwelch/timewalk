@@ -614,8 +614,48 @@ function tagString(c) {
   return parts.join(", ");
 }
 
+/* ---------------- bracket estimate ---------------- */
+/* Highest bracket required by (a) the official deck-building rules and (b) speed:
+ * how often the deck wins, against the table, before each bracket's expected
+ * minimum number of turns. Bracket 1 is about intent, so it is never assigned. */
+function estimateBracket(cards, deck, res, B) {
+  const names = new Set(cards.map(c => c.name));
+  const has = list => list.filter(n => names.has(n) || [...names].some(x => x.split(" // ")[0] === n.split(" // ")[0]));
+  const gc = has(B.game_changers);
+  const mld = has([...B.mass_land_denial_official_examples, ...B.mass_land_denial_other]);
+  const turns = [...new Set(cards.filter(c => c.extra_turn).map(c => c.name))];
+  const twoCard = Object.values(deck.combos).filter(p => p.length === 2);
+  const n = res.dis.length;
+  const before = r => res.dis.filter(t => t < r).length / n;   // won before round r
+  const checks = [];
+  const add = (label, found, implies, why) => checks.push({label, found, implies, why});
+  add("Game Changers", gc.length ? `${gc.length}: ${gc.join(", ")}` : "none",
+    gc.length === 0 ? 2 : gc.length <= 3 ? 3 : 4,
+    gc.length === 0 ? "Brackets 1–2 allow none" : gc.length <= 3 ? "Bracket 3 allows up to three" : "more than three means Bracket 4 or 5");
+  add("Mass land denial", mld.length ? mld.join(", ") : "none", mld.length ? 4 : 2,
+    mld.length ? "not expected in Brackets 1–3" : "none found");
+  add("Extra turns", turns.length ? `${turns.length}: ${turns.join(", ")}` : "none",
+    turns.length >= 4 ? 4 : 2,
+    turns.length >= 4 ? "enough to chain, which Bracket 3 rules out" : turns.length ? "a few, not chained, are fine in Bracket 2" : "none found");
+  add("Two-card combos", twoCard.length ? twoCard.map(p => p.join(" + ")).join("; ") : "none declared",
+    twoCard.length ? 3 : 2,
+    twoCard.length ? "none in Brackets 1–2; Bracket 3 only if they can't come together early (the speed check below)" : "only COMBO lines you add are checked");
+  const p6 = before(6), p4 = before(4), p8 = before(8);
+  const speed = p4 > 0.25 ? 5 : p6 > 0.25 ? 4 : p8 > 0.25 ? 3 : 2;
+  const pct = x => `${Math.round(100 * x)}%`;
+  add("Speed vs the table", `wins before turn 8 in ${pct(p8)} of games, before turn 6 in ${pct(p6)}, before turn 4 in ${pct(p4)}`,
+    speed, speed === 2 ? "games usually last 8+ turns, as Bracket 2 expects" :
+    speed === 3 ? "often wins before turn 8: Bracket 3 expects 6+ turns" :
+    speed === 4 ? "often wins before turn 6: Bracket 4 expects 4+ turns" : "often wins before turn 4: competitive speed");
+  let est = Math.max(2, ...checks.map(c => c.implies));
+  let range = null;
+  if (est >= 4 && (res.power >= 9 || speed === 5)) { est = 4; range = "4–5"; }
+  else if (est === 5) est = 4;
+  return { estimate: est, range, name: B.names[String(est)], checks };
+}
+
 /* ---------------- worker protocol ---------------- */
-let DB = null;
+let DB = null, BRACKETS = null;
 async function loadDb(post) {
   if (DB) return DB;
   const res = await fetch("cards.json");
@@ -630,6 +670,7 @@ async function loadDb(post) {
   }
   const text = new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
   DB = new Map(JSON.parse(text).map(r => [r[0].toLowerCase(), r]));
+  BRACKETS = await (await fetch("brackets.json")).json();
   post({ type: "dbready", count: DB.size });
   return DB;
 }
@@ -668,8 +709,9 @@ async function handle(msg, post) {
     const r = measure(deck, base.deck, s, base.refAlone, tick);
     const speed = base.tGold - r.tGold;
     const power = (base.tDis - r.tDis) + s.lambda * (r.interf - base.interf);
+    const bracket = estimateBracket(parsed.cards, deck, {...r, power}, BRACKETS);
     post({ type: "scored", id: msg.id, ...info,
-      result: { ...r, speed, power, fragility: r.tDis - r.tGold },
+      result: { ...r, speed, power, fragility: r.tDis - r.tGold }, bracket,
       base: { gold: base.gold, tGold: base.tGold, tDis: base.tDis, interf: base.interf } });
   }
 }
@@ -681,5 +723,5 @@ if (typeof self !== "undefined" && typeof module === "undefined") {
   };
 }
 if (typeof module !== "undefined") {
-  module.exports = { loadCards, buildDeck, measure, tStar, Game, rngFrom, disruption, summarize };
+  module.exports = { loadCards, buildDeck, measure, tStar, Game, rngFrom, disruption, summarize, estimateBracket };
 }
