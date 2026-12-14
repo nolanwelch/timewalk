@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time Walk meter</title>
+<meta name="claude:search" content="A Commander (EDH) deck power calculator. Paste a decklist and it simulates thousands of games to score the deck in Time Walks, the number of turns sooner it wins than a standard reference deck of average strength, shown on a clock dial with a kill-turn chart. It also shows how each card was read, a play-by-play sample game, and a history of scored decks. Similar to a power level or bracket calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1424);--ink:light-dark(#0f1a2e,#e8eef9);--soft:light-dark(#53627a,#9fb0cb);--field:light-dark(#1f4fa3,#14306a);--onfield:#ffffff;--panel:light-dark(#eef3fc,#13213b);--line:light-dark(#d3ddef,#24375a);--coral:#ff5a4e;--blue:light-dark(#1f4fa3,#7fa8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Cinzel,Georgia,serif;line-height:1.05;margin:0 0 .4em}
+h2{font-size:clamp(24px,3.2vw,34px)}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.go{background:var(--coral);border-color:var(--coral);color:#fff}
+.muted{color:var(--soft)}
+.small{font-size:14px}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{background:var(--field);color:var(--onfield)}
+#top h1{font-size:clamp(34px,5vw,52px)}
+#top .lede{max-width:62ch;margin:0 0 24px;color:#dbe6ff}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(16px,3vw,40px);align-items:start}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.deckbox{background:var(--bg);color:var(--ink);border-radius:16px;padding:16px;display:grid;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row>*{flex:1 1 auto}
+label{font-weight:600;font-size:14px}
+select,input{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px}
+textarea{width:100%;height:clamp(260px,42vh,440px);border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:12px;font:15px/1.45 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+#status{min-height:1.5em;font-size:14px}
+.meter{display:grid;gap:14px;justify-items:center}
+#dial{width:min(100%,420px);height:auto;display:block}
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;justify-content:center}
+#power{font:700 clamp(56px,9vw,92px)/1 Inter,sans-serif;letter-spacing:-.02em}
+.big span:last-child{font-size:18px;color:#dbe6ff}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%}
+@media(max-width:520px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fig{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px}
+.fig b{display:block;font-size:24px;line-height:1.1}
+.fig span{font-size:13px;color:#dbe6ff}
+#verdict{text-align:center;max-width:52ch;margin:0;color:#fff}
+details.set{background:var(--panel);border-radius:10px;padding:0 12px}
+details.set summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding-bottom:12px}
+.grid3 label{display:grid;gap:4px;font-weight:500}
+.presets{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:12px}
+</style>
+<header class="band" id="top">
+<div class="wrap">
+<h1>Time Walk meter</h1>
+<p class="lede">Paste a Commander decklist. The simulator plays it thousands of times and measures how many turns sooner it wins than a <b style="color:#fff">standard reference deck</b>, an unmodified store-bought deck of exactly average strength.</p>
+<p class="lede" style="margin-top:-12px">The unit is the <b style="color:#fff">Time Walk</b>, named for the Magic card that gives you an extra turn: <b style="color:#fff">+1 Time Walk means your deck wins one turn sooner</b>, as if it got a free extra turn. 0 is the reference deck; most store-bought decks land between −4 and +1, and competitive decks around +12.</p>
+<div class="hero">
+  <div class="deckbox">
+    <div class="row">
+      <label for="example" style="flex:0 0 auto">Load</label>
+      <select id="example"></select>
+    </div>
+    <textarea id="deck" spellcheck="false" aria-label="Decklist"></textarea>
+    <p class="small muted" style="margin:0">Moxfield, Archidekt or MTGO export. Mark the commander with a <b>Commander</b> header. Add combos as <code>COMBO Card A + Card B</code>, and fix a card with tags after a bar, like <code>1 Sylvan Library | draw_per_turn=1</code>.</p>
+    <details class="set" id="settings">
+      <summary>Table and scoring settings</summary>
+      <div class="presets" id="presets"></div>
+      <div class="grid3">
+        <label>Games per measurement<input id="trials" type="number" min="200" max="20000" step="100"></label>
+        <label>Discount base<input id="base" type="number" min="1.05" max="4" step="0.05"></label>
+        <label>Interference weight<input id="lambda" type="number" min="0" max="3" step="0.1"></label>
+        <label>Table removal every N rounds<input id="removalEvery" type="number" min="0" max="10"></label>
+        <label>Removal starts round<input id="removalStart" type="number" min="1" max="20"></label>
+        <label>Board wipe on round(s)<input id="wipeRounds" type="text" inputmode="numeric"></label>
+        <label>Chance key spells get countered<input id="counterRate" type="number" min="0" max="1" step="0.05"></label>
+      </div>
+    </details>
+    <div class="row">
+      <input id="deckname" placeholder="Deck name" aria-label="Deck name">
+      <button class="go" id="score" style="flex:0 0 auto">Score deck</button>
+    </div>
+    <div id="status" role="status"></div>
+  </div>
+  <div class="meter">
+    <svg id="dial" viewBox="0 0 320 320" role="img" aria-label="Kill-round clock"></svg>
+    <p id="dialcap" class="small" style="margin:-6px 0 0;color:#dbe6ff;text-align:center"></p>
+    <div class="big"><span id="power">–</span><span>Time Walks</span></div>
+    <p class="small" style="margin:-8px 0 0;color:#dbe6ff;text-align:center">turns ahead of the standard reference deck, at a table that fights back</p>
+    <p id="verdict"></p>
+    <div class="figs">
+      <div class="fig"><b id="fSpeed">–</b><span>speed, solo</span></div>
+      <div class="fig"><b id="fFrag">–</b><span>turns lost to the table</span></div>
+      <div class="fig"><b id="fInt">–</b><span>turns you cost opponents</span></div>
+      <div class="fig"><b id="fKill">–</b><span>median kill round</span></div>
+    </div>
+  </div>
+</div>
+</div>
+</header>
+
+<style>
+#curve{width:100%;height:300px;display:block}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(16px,3vw,40px)}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:15px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--blue)}
+.bar .t{height:14px;border-radius:7px;background:var(--panel)}
+.bar b{text-align:end}
+</style>
+<section class="band" id="clock">
+<div class="wrap two">
+  <div>
+    <h2 id="curveTitle">How fast it wins</h2>
+    <p class="muted small" style="margin-top:0">Share of games won by each round. Solid lines are solo games; the dashed line is your deck against the table settings.</p>
+    <svg id="curve" aria-label="Cumulative wins by round"></svg>
+  </div>
+  <div>
+    <h2>What it's built from</h2>
+    <p class="muted small" style="margin-top:0" id="coverage"></p>
+    <div class="bars" id="roles"></div>
+  </div>
+</div>
+</section>
+
+<style>
+#cards-sec{background:var(--panel)}
+.cardgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.card{background:var(--bg);border-radius:10px;padding:10px 12px;border-left:4px solid var(--blue)}
+.card.flat{border-left-color:var(--coral)}
+.card.land{border-left-color:var(--line)}
+.card b{display:block;font-size:15px}
+.card span{font-size:14px;color:var(--soft)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.filters button[aria-pressed=true]{background:var(--field);color:#fff;border-color:var(--field)}
+#unknown{color:var(--coral);font-weight:600}
+</style>
+<section class="band" id="cards-sec">
+<div class="wrap">
+  <h2>How the simulator reads each card</h2>
+  <p class="muted small" style="margin-top:0">Coral cards do nothing the model can see. If one matters, add tags after a bar in your list. Tags come from Forge's card scripts.</p>
+  <p id="unknown"></p>
+  <div class="filters">
+    <input id="search" type="search" placeholder="Find a card" aria-label="Find a card" style="flex:1 1 200px">
+    <button data-f="all" aria-pressed="true">All</button>
+    <button data-f="flat" aria-pressed="false">Unmodeled</button>
+    <button data-f="spells" aria-pressed="false">Nonland</button>
+  </div>
+  <div class="cardgrid" id="cardgrid"></div>
+</div>
+</section>
+
+<style>
+.log{display:grid;gap:6px;margin-top:14px}
+.rnd{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.rnd b{font-family:Cinzel,serif}
+.rnd ul{margin:0;padding-left:1.1em}
+.rnd li.win{color:var(--coral);font-weight:700}
+.rnd li.hit{color:var(--soft);font-style:italic}
+</style>
+<section class="band" id="game">
+<div class="wrap two">
+  <div>
+    <h2>Watch a game</h2>
+    <p class="muted small" style="margin-top:0">One simulated game, turn by turn, so you can check that the pilot plays your deck sensibly.</p>
+    <div class="row">
+      <label for="seed" style="flex:0 0 auto">Game #</label>
+      <input id="seed" type="number" min="1" value="1" style="max-width:110px">
+      <label style="flex:0 0 auto;display:flex;gap:8px;align-items:center;font-weight:500"><input id="vsTable" type="checkbox" style="min-height:auto;width:20px;height:20px"> against the table</label>
+      <button id="play" style="flex:0 0 auto">Play</button>
+      <button id="next" style="flex:0 0 auto">Next game</button>
+    </div>
+    <div class="log" id="log"></div>
+  </div>
+  <div>
+    <h2>Scored decks</h2>
+    <p class="muted small" style="margin-top:0">Kept in this browser. Tap a deck to load it again.</p>
+    <div class="bars" id="history"></div>
+    <p><button id="clearHist">Clear list</button></p>
+  </div>
+</div>
+</section>
+
+<style>
+footer{background:var(--field);color:#dbe6ff}
+footer a{color:#fff}
+footer p{max-width:75ch}
+</style>
+<footer class="band">
+<div class="wrap small">
+  <p><b style="color:#fff">How the score works.</b> A Time Walk is one turn of clock: the extra turn the card Time Walk gives you. The standard reference deck, at 0, is the unmodified Veloci-Ramp-Tor precon from The Lost Caverns of Ixalan, chosen because it wins about 25% of tracked four-player games, exactly the fair share (playgroup.gg). T* is a discounted kill round, −log<sub>b</sub> E[b<sup>−T</sup>], which rewards fast starts and gives games the deck never wins (within 20 rounds) a value of 0. POWER = (baseline T* − your T*, both against the table) + weight × (turns your interaction adds to the baseline deck's clock, relative to the baseline's own).</p>
+  <p><b style="color:#fff">Limits.</b> This is a goldfish model, not a rules engine: no blockers, colors or commander damage, opponents are one 120-life pool, and tags say what a card does more reliably than how much. Card tags are derived from the scripts of <a href="https://github.com/Card-Forge/forge">Forge</a> (GPL-3.0).</p>
+  <p>AI-generated: Claude built this tool and its scoring model for Nolan (December 2026). Check it against your own games before trusting the numbers.</p>
+</div>
+</footer>
+
+<script>
+{
+const DECKS = /*DECKS*/;
+const REF = DECKS.find(d => d.ref).text;
+const PRESETS = {
+  Casual: {removalEvery: 3, removalStart: 4, wipeRounds: [9], counterRate: 0.05},
+  Standard: {removalEvery: 2, removalStart: 3, wipeRounds: [7], counterRate: 0.15},
+  Cutthroat: {removalEvery: 1, removalStart: 2, wipeRounds: [5, 9], counterRate: 0.35},
+};
+const DEFAULTS = {trials: 2000, seed: 1, base: 2, lambda: 0.5, ...PRESETS.Standard};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const fmt = (x, d = 1) => x === Infinity ? "no win" : (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(d);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("twm:" + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("twm:" + k, JSON.stringify(v)); } catch {} },
+};
+
+let worker, reqId = 0, last = null, filter = "all";
+const pending = new Map();
+function call(msg, onProgress) {
+  return new Promise((resolve, reject) => {
+    const id = ++reqId;
+    pending.set(id, {resolve, reject, onProgress});
+    worker.postMessage({...msg, id});
+  });
+}
+function startWorker() {
+  worker = new Worker("sim.js");
+  worker.onmessage = e => {
+    const m = e.data;
+    if (m.type === "dbprogress") { $("status").textContent = `Loading card database… ${(m.got / 1048576).toFixed(1)} MB`; return; }
+    if (m.type === "dbready") { $("status").textContent = `Card database ready: ${m.count.toLocaleString()} cards.`; return; }
+    const p = pending.get(m.id);
+    if (!p) return;
+    if (m.type === "progress") { p.onProgress && p.onProgress(m); return; }
+    pending.delete(m.id);
+    m.type === "error" ? p.reject(new Error(m.message)) : p.resolve(m);
+  };
+  worker.onerror = e => { $("status").textContent = "The simulator failed to start: " + (e.message || "unknown error"); };
+}
+
+/* ---------- settings ---------- */
+const FIELDS = ["trials", "base", "lambda", "removalEvery", "removalStart", "wipeRounds", "counterRate"];
+function readSettings() {
+  const s = {seed: 1};
+  for (const f of FIELDS) {
+    const v = $(f).value;
+    s[f] = f === "wipeRounds" ? v.split(/[\s,]+/).map(Number).filter(n => n > 0) : Number(v);
+  }
+  s.trials = Math.max(200, Math.min(20000, s.trials || 2000));
+  s.base = Math.max(1.05, s.base || 2);
+  return s;
+}
+function writeSettings(s) {
+  for (const f of FIELDS) $(f).value = f === "wipeRounds" ? s[f].join(", ") : s[f];
+}
+$("presets").innerHTML = Object.keys(PRESETS).map(k => `<button data-p="${k}">${k} table</button>`).join("");
+$("presets").addEventListener("click", e => {
+  const k = e.target.dataset.p;
+  if (k) { writeSettings({...readSettings(), ...PRESETS[k]}); store.set("settings", readSettings()); }
+});
+document.querySelector(".grid3").addEventListener("change", () => store.set("settings", readSettings()));
+
+/* ---------- examples ---------- */
+$("example").innerHTML = `<option value="">Pick an example…</option>` +
+  DECKS.map((d, i) => `<option value="${i}">${esc(d.name)}</option>`).join("");
+$("example").addEventListener("change", e => {
+  const d = DECKS[e.target.value];
+  if (!d) return;
+  $("deck").value = d.text; $("deckname").value = d.name; e.target.value = "";
+  store.set("draft", {text: d.text, name: d.name});
+  score();
+});
+$("deck").addEventListener("input", () => store.set("draft", {text: $("deck").value, name: $("deckname").value}));
+$("deckname").addEventListener("input", () => store.set("draft", {text: $("deck").value, name: $("deckname").value}));
+
+/* ---------- dial ---------- */
+function polar(t, r) { const a = (Math.min(t, 20) / 20) * 2 * Math.PI - Math.PI / 2; return [160 + r * Math.cos(a), 160 + r * Math.sin(a)]; }
+function drawDial(you, base) {
+  const ticks = [];
+  for (let i = 1; i <= 20; i++) {
+    const [x1, y1] = polar(i, 128), [x2, y2] = polar(i, i % 5 ? 136 : 142), [tx, ty] = polar(i, 112);
+    ticks.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="${i % 5 ? 2 : 3}" opacity=".8"/>`);
+    if (i % 5 === 0) ticks.push(`<text x="${tx}" y="${ty}" fill="#dbe6ff" font-size="15" text-anchor="middle" dominant-baseline="central" font-family="Cinzel,serif">${i}</text>`);
+  }
+  let arc = "", hands = "";
+  const hand = (t, color, w, len) => { const [x, y] = polar(t, len); return `<line x1="160" y1="160" x2="${x}" y2="${y}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>`; };
+  if (you != null) {
+    const a = Math.min(you, 20), b = Math.min(base, 20);
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    const [x1, y1] = polar(lo, 100), [x2, y2] = polar(hi, 100);
+    const large = (hi - lo) > 10 ? 1 : 0;
+    arc = `<path d="M160 160 L${x1} ${y1} A100 100 0 ${large} 1 ${x2} ${y2} Z" fill="${a <= b ? "#ff5a4e" : "#9fb0cb"}" opacity=".35"/>`;
+    hands = hand(b, "#bcd0f5", 4, 96) + hand(a, "#ff5a4e", 7, 104);
+  }
+  $("dialcap").innerHTML = you == null ? "Solo kill round: score a deck to set the hands." :
+    `Solo kill round: <b style="color:#ff8a80">your deck ~${you === Infinity ? "20+" : you.toFixed(1)}</b> · <span style="color:#bcd0f5">reference deck ${base.toFixed(1)}</span>`;
+  const center = "";
+  $("dial").innerHTML = `<circle cx="160" cy="160" r="150" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.35)" stroke-width="2"/>
+    ${ticks.join("")}${arc}${hands}<circle cx="160" cy="160" r="8" fill="#fff"/>${center}`;
+}
+
+/* ---------- kill curve ---------- */
+function cdf(ts) { return Array.from({length: 20}, (_, i) => ts.filter(t => t <= i + 1).length / ts.length); }
+function drawCurve() {
+  const svg = $("curve"), W = svg.clientWidth || 600, H = 300, L = 40, R = 92, T = 12, B = 34;
+  if (!last) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="currentColor" opacity=".6">Score a deck to see its curve</text>`; return; }
+  const x = r => L + (r - 1) / 19 * (W - L - R), y = p => T + (1 - p) * (H - T - B);
+  const css = getComputedStyle(document.documentElement);
+  const series = [
+    {d: cdf(last.base.gold), c: "var(--blue)", dash: "", name: "reference"},
+    {d: cdf(last.result.gold), c: "var(--coral)", dash: "", name: "your deck"},
+    {d: cdf(last.result.dis), c: "var(--coral)", dash: "6 5", name: "vs table"},
+  ];
+  let g = "";
+  for (const p of [0, .25, .5, .75, 1]) g += `<line x1="${L}" x2="${W - R}" y1="${y(p)}" y2="${y(p)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(p)}" text-anchor="end" dominant-baseline="central" font-size="12" fill="var(--soft)">${p * 100}%</text>`;
+  for (const r of [1, 5, 10, 15, 20]) g += `<text x="${x(r)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="var(--soft)">${r === 1 ? "round 1" : r}</text>`;
+  const ends = [];
+  for (const s of series) {
+    g += `<polyline fill="none" stroke="${s.c}" stroke-width="3" stroke-dasharray="${s.dash}" points="${s.d.map((p, i) => `${x(i + 1)},${y(p)}`).join(" ")}"/>`;
+    ends.push({y: y(s.d[19]), s});
+  }
+  ends.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 16) ends[i].y = ends[i - 1].y + 16;
+  for (const e of ends) g += `<text x="${W - R + 8}" y="${e.y}" dominant-baseline="central" font-size="13" font-weight="600" fill="${e.s.c}">${e.s.name}</text>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = g;
+}
+const curveObserver = new ResizeObserver(drawCurve);
+curveObserver.observe($("curve"));
+
+/* ---------- card explorer ---------- */
+function renderCards(info) {
+  const s = info.summary;
+  const modeled = s.nonland - s.unmodeled.length;
+  $("coverage").textContent = `${s.total} cards, ${s.lands} lands. The model sees an effect on ${modeled} of ${s.nonland} nonland cards (${Math.round(100 * modeled / Math.max(1, s.nonland))}%).`;
+  const R = s.roles, rows = [["Ramp", R.ramp], ["Card flow", R.cards], ["Interaction", R.interaction], ["Board wipes", R.wipes], ["Big threats", R.threats], ["Finishers", R.finishers], ["Unmodeled", s.unmodeled.length]];
+  const max = Math.max(...rows.map(r => r[1]), 1);
+  $("roles").innerHTML = rows.map(([k, v]) => `<div class="bar"><span>${k}</span><div class="t"><i style="width:${100 * v / max}%;${k === "Unmodeled" ? "background:var(--coral)" : ""}"></i></div><b>${v}</b></div>`).join("");
+  const seen = new Map();
+  for (const c of info.cards) { const e = seen.get(c.name); e ? e.n++ : seen.set(c.name, {...c, n: 1}); }
+  info.unique = [...seen.values()];
+  renderGrid();
+}
+function renderGrid() {
+  if (!last) return;
+  const q = $("search").value.trim().toLowerCase();
+  const list = last.unique.filter(c => (!q || c.name.toLowerCase().includes(q)) &&
+    (filter === "all" || (filter === "flat" && !c.modeled) || (filter === "spells" && !c.land)));
+  $("cardgrid").innerHTML = list.map(c => `<div class="card ${c.land ? "land" : c.modeled ? "" : "flat"}"><b>${c.n > 1 ? c.n + " × " : ""}${esc(c.name)}${c.commander ? " · commander" : ""}</b><span>${esc(c.tags)}${c.override ? " · your tags" : ""}${c.modeled ? "" : " · no modeled effect"}</span></div>`).join("") || `<p class="muted">No cards match.</p>`;
+}
+$("search").addEventListener("input", renderGrid);
+document.querySelector(".filters").addEventListener("click", e => {
+  const f = e.target.dataset.f;
+  if (!f) return;
+  filter = f;
+  for (const b of document.querySelectorAll(".filters button")) b.setAttribute("aria-pressed", b.dataset.f === f);
+  renderGrid();
+});
+
+/* ---------- scoring ---------- */
+function verdict(p) {
+  if (p < -1) return "Weaker than the reference deck: below an average store-bought deck.";
+  if (p < 1) return "About as strong as the reference deck: an average store-bought deck.";
+  if (p < 3) return "A tuned casual deck: noticeably ahead of the reference deck.";
+  if (p < 6) return "High power: wins several turns before the reference deck.";
+  if (p < 9) return "Very high power, near the edge of competitive.";
+  return "Competitive-level speed and resilience.";
+}
+async function score() {
+  const text = $("deck").value;
+  if (!text.trim()) { $("status").textContent = "Paste a decklist first."; return; }
+  const s = readSettings();
+  $("score").disabled = true;
+  $("status").textContent = "Simulating…";
+  try {
+    const m = await call({type: "score", text, refText: REF, settings: s},
+      p => { $("status").textContent = `Simulating… ${Math.round(100 * p.done / p.of)}%`; });
+    if (m.type === "parsed") {
+      last = null;
+      $("unknown").textContent = [...m.unknown.map(u => "Unknown card, " + u), ...m.errors].join(" · ");
+      $("status").textContent = m.unknown.length ? `${m.unknown.length} card name${m.unknown.length > 1 ? "s" : ""} not recognized; see the card list below.` : (m.errors[0] || "No cards found.");
+      return;
+    }
+    $("unknown").textContent = "";
+    last = m;
+    const r = m.result, b = m.base;
+    $("power").textContent = fmt(r.power);
+    $("verdict").textContent = verdict(r.power);
+    $("fSpeed").textContent = fmt(r.speed);
+    $("fFrag").textContent = r.fragility === Infinity ? "all" : r.fragility.toFixed(1);
+    $("fInt").textContent = r.interf.toFixed(1);
+    const sorted = [...r.gold].sort((a, c) => a - c), med = sorted[Math.floor(sorted.length / 2)];
+    $("fKill").textContent = med === Infinity ? "20+" : med;
+    $("curveTitle").textContent = r.tGold < b.tGold ? `Wins about ${(b.tGold - r.tGold).toFixed(1)} rounds sooner than the reference deck` : `Wins about ${(r.tGold - b.tGold).toFixed(1)} rounds later than the reference deck`;
+    drawDial(r.tGold, b.tGold);
+    drawCurve();
+    renderCards(m);
+    const deckSize = m.summary.total;
+    $("status").textContent = `Done: ${s.trials.toLocaleString()} games per measurement.` + (deckSize !== 100 ? ` Note: the list has ${deckSize} cards, not 100.` : "");
+    const name = $("deckname").value.trim() || "Untitled deck";
+    const hist = store.get("history", []).filter(h => h.name !== name);
+    hist.unshift({name, power: r.power, speed: r.speed, text});
+    store.set("history", hist.slice(0, 20));
+    renderHistory();
+  } catch (err) {
+    $("status").textContent = "Something went wrong: " + err.message;
+  } finally {
+    $("score").disabled = false;
+  }
+}
+$("score").addEventListener("click", score);
+
+/* ---------- history ---------- */
+function renderHistory() {
+  const hist = store.get("history", []);
+  if (!hist.length) { $("history").innerHTML = `<p class="muted">Decks you score appear here.</p>`; return; }
+  const lo = Math.min(0, ...hist.map(h => h.power)), hi = Math.max(1, ...hist.map(h => h.power));
+  $("history").innerHTML = hist.map((h, i) => {
+    const z = 100 * (0 - lo) / (hi - lo), v = 100 * (h.power - lo) / (hi - lo);
+    const left = Math.min(z, v), width = Math.max(1, Math.abs(v - z));
+    return `<button class="bar" data-h="${i}" style="all:unset;cursor:pointer;display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.2em;gap:10px;align-items:center;min-height:44px">
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.name)}</span>
+      <div class="t" style="position:relative"><i style="position:absolute;left:${left}%;width:${width}%;background:${h.power >= 0 ? "var(--coral)" : "var(--soft)"}"></i></div>
+      <b>${fmt(h.power)}</b></button>`;
+  }).join("");
+}
+$("history").addEventListener("click", e => {
+  const el = e.target.closest("[data-h]");
+  if (!el) return;
+  const h = store.get("history", [])[el.dataset.h];
+  if (h) { $("deck").value = h.text; $("deckname").value = h.name; score(); window.scrollTo({top: 0, behavior: "smooth"}); }
+});
+$("clearHist").addEventListener("click", () => { store.set("history", []); renderHistory(); });
+
+/* ---------- sample game ---------- */
+async function playGame() {
+  const text = $("deck").value;
+  if (!text.trim()) return;
+  $("log").innerHTML = `<p class="muted">Playing…</p>`;
+  try {
+    const m = await call({type: "game", text, seed: Number($("seed").value) || 1, table: $("vsTable").checked, settings: readSettings()});
+    if (m.type === "parsed") { $("log").innerHTML = `<p class="muted">Fix the unknown cards first.</p>`; return; }
+    const by = new Map();
+    for (const [r, msg] of m.lines) { if (!by.has(r)) by.set(r, []); by.get(r).push(msg); }
+    const out = [`<p><b>${m.t === Infinity ? "No win within 20 rounds." : `Won on round ${m.t}.`}</b></p>`];
+    for (const [r, msgs] of by) out.push(`<div class="rnd"><b>${r === 0 ? "Start" : "Round " + r}</b><ul>${msgs.map(x => `<li class="${x === "wins" || x.startsWith("combo") ? "win" : x.startsWith("the table") ? "hit" : ""}">${esc(x)}</li>`).join("")}</ul></div>`);
+    $("log").innerHTML = out.join("");
+  } catch (err) { $("log").textContent = "Something went wrong: " + err.message; }
+}
+$("play").addEventListener("click", playGame);
+$("next").addEventListener("click", () => { $("seed").value = (Number($("seed").value) || 0) + 1; playGame(); });
+
+/* ---------- start ---------- */
+writeSettings({...DEFAULTS, ...store.get("settings", {})});
+const draft = store.get("draft", null);
+const start = draft && draft.text ? draft : {text: DECKS[1].text, name: DECKS[1].name};
+$("deck").value = start.text; $("deckname").value = start.name;
+drawDial(null, null);
+renderHistory();
+startWorker();
+score().then(playGame);
+}
+</script>
+</body>
+</html>

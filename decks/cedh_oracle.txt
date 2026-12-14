@@ -1,0 +1,55 @@
+# cEDH-style combo deck: fast mana, nine tutors, Thassa's Oracle + Consultation/Pact,
+# Kiki-Jiki + Zealous Conscripts, free counterspells.
+# AI-generated example deck (colors and pips are ignored).
+1 Generic cEDH commander | commander creature cost=2 power=1 draw_per_turn=1
+30 Land | land
+1 Sol Ring | cost=1 mana=2
+1 Arcane Signet | cost=2 mana=1
+1 Fellwar Stone | cost=2 mana=1
+2 Talisman | cost=2 mana=1
+1 Chrome Mox | cost=0 mana=1
+1 Mox Diamond | cost=0 mana=1
+1 Carpet of Flowers | cost=1 mana=1
+1 Mana Vault | cost=1 ritual=3
+1 Lotus Petal | cost=0 ritual=1
+1 Dark Ritual | cost=1 ritual=3
+1 Cabal Ritual | cost=2 ritual=3
+6 Mana dork | cost=1 creature power=0 mana=1
+1 Demonic Tutor | cost=2 tutor
+1 Vampiric Tutor | cost=1 tutor
+1 Imperial Seal | cost=1 tutor
+1 Grim Tutor | cost=3 tutor
+1 Diabolic Intent | cost=2 tutor
+1 Mystical Tutor | cost=1 tutor
+1 Enlightened Tutor | cost=1 tutor
+1 Worldly Tutor | cost=1 tutor
+1 Gamble | cost=1 tutor
+1 Thassa's Oracle | cost=2 creature power=1 combo=consult,pact hold
+1 Demonic Consultation | cost=1 combo=consult hold
+1 Tainted Pact | cost=2 combo=pact hold
+1 Kiki-Jiki, Mirror Breaker | cost=4 creature power=2 haste combo=kiki
+1 Zealous Conscripts | cost=5 creature power=3 haste combo=kiki
+1 Rhystic Study | cost=3 draw_per_turn=1
+1 Mystic Remora | cost=1 draw_per_turn=1
+1 Necropotence | cost=3 draw_per_turn=2
+1 Sylvan Library | cost=2 draw_per_turn=1
+1 Ad Nauseam | cost=5 draw=7
+1 Night's Whisper | cost=2 draw=2
+6 Cantrip | cost=1 draw=1
+1 Force of Will | cost=0 counter
+1 Force of Negation | cost=0 counter
+1 Fierce Guardianship | cost=0 counter
+1 Pact of Negation | cost=0 counter
+1 Mana Drain | cost=2 counter
+1 Counterspell | cost=2 counter
+1 Swan Song | cost=1 counter
+1 Flusterstorm | cost=1 counter
+1 An Offer You Can't Refuse | cost=1 counter
+1 Swords to Plowshares | cost=1 removal
+1 Path to Exile | cost=1 removal
+1 Chain of Vapor | cost=1 removal
+1 Pongify | cost=1 removal
+1 Assassin's Trophy | cost=2 removal
+1 Toxic Deluge | cost=3 wipe
+8 Value creature | cost=2 creature power=2
+2 Three-drop stax creature | cost=3 creature power=3

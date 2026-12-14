@@ -1,0 +1,103 @@
+# Example plain decklist (Moxfield-style export). No tags needed: names are
+# looked up in cards.json.gz. AI-generated example list, not a tuned deck.
+Commander
+1 Kinnan, Bonder Prodigy (IKO) 192
+
+Deck
+1 Command Tower (CMR) 350
+1 Breeding Pool
+1 Tropical Island
+1 Misty Rainforest
+1 Polluted Delta
+1 Flooded Strand
+1 Windswept Heath
+1 Wooded Foothills
+1 Verdant Catacombs
+1 Scalding Tarn
+1 Yavimaya Coast
+1 Hinterland Harbor
+1 Gaea's Cradle
+1 Ancient Tomb
+1 Boseiju, Who Endures
+1 Otawara, Soaring City
+1 Mana Confluence
+1 City of Brass
+1 Exotic Orchard
+5 Forest
+5 Island
+1 Sol Ring
+1 Mana Vault
+1 Chrome Mox
+1 Mox Diamond
+1 Lotus Petal
+1 Arcane Signet
+1 Fellwar Stone
+1 Simic Signet
+1 Talisman of Curiosity
+1 Basalt Monolith
+1 Grim Monolith
+1 Birds of Paradise
+1 Llanowar Elves
+1 Elvish Mystic
+1 Fyndhorn Elves
+1 Delighted Halfling
+1 Utopia Sprawl | mana=1        # tags after '|' add to or override the looked-up ones
+1 Wild Growth | mana=1
+1 Carpet of Flowers | mana=1
+1 Isochron Scepter
+1 Dramatic Reversal
+1 Mystical Tutor
+1 Worldly Tutor
+1 Sylvan Tutor
+1 Merchant Scroll
+1 Green Sun's Zenith
+1 Natural Order
+1 Rhystic Study
+1 Mystic Remora
+1 Sylvan Library | draw_per_turn=1
+1 Brainstorm
+1 Ponder
+1 Preordain
+1 Gitaxian Probe
+1 Frantic Search
+1 Consecrated Sphinx
+1 Force of Will *F*
+1 Force of Negation
+1 Fierce Guardianship
+1 Pact of Negation
+1 Mana Drain
+1 Counterspell
+1 Swan Song
+1 Flusterstorm
+1 Mental Misstep
+1 Spell Pierce
+1 Cyclonic Rift
+1 Chain of Vapor
+1 Pongify
+1 Rapid Hybridization
+1 Snap
+1 Nature's Claim
+1 Beast Within
+1 Collector Ouphe
+1 Endurance
+1 Hullbreaker Horror
+1 Craterhoof Behemoth
+1 Tamiyo, Collector of Tales
+1 Thrasios, Triton Hero
+1 Biomancer's Familiar
+1 Wan Shi Tong, Librarian
+1 Eternal Witness
+1 Seedborn Muse
+1 Opposition Agent
+1 Arcane Denial
+1 Miscalculation
+1 Intuition
+1 Fabricate
+1 Fact or Fiction
+1 Snapback
+
+Sideboard
+1 Some Card Not Played
+
+COMBO Kinnan, Bonder Prodigy + Basalt Monolith
+COMBO Isochron Scepter + Dramatic Reversal

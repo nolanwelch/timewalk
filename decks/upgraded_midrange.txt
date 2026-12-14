@@ -1,0 +1,29 @@
+# Upgraded midrange, roughly bracket 3: a few tutors, good ramp and draw,
+# Craterhoof finisher, no early two-card combos.
+# AI-generated example deck (colors are ignored).
+1 Upgraded Commander | commander creature cost=3 power=3 draw_per_turn=1
+35 Untapped land | land
+1 Sol Ring | cost=1 mana=2
+1 Arcane Signet | cost=2 mana=1
+3 Signet or Talisman | cost=2 mana=1
+3 Mana dork | cost=1 creature power=1 mana=1
+3 Two-mana land ramp | cost=2 ramp_lands=1
+1 Skyshroud Claim | cost=4 ramp_lands=2
+3 Demonic Tutor-class tutor | cost=2 tutor
+1 Rhystic Study | cost=3 draw_per_turn=1
+1 Phyrexian Arena | cost=3 draw_per_turn=1
+1 Sylvan Library | cost=2 draw_per_turn=1
+4 Cheap cantrip | cost=1 draw=1
+3 Draw-three spell | cost=4 draw=3
+6 Instant removal | cost=2 removal
+2 Counterspell | cost=2 counter
+2 Board wipe | cost=4 wipe
+2 ETB-removal creature | cost=3 creature power=2 removal
+6 Two-drop creature | cost=2 creature power=2
+8 Three-drop value creature | cost=3 creature power=3 draw=1
+6 Four-drop creature | cost=4 creature power=4
+3 Five-drop haste creature | cost=5 creature power=5 haste
+1 Craterhoof Behemoth | cost=8 creature power=5 haste overrun=X
+1 Anthem | cost=3 anthem=1
+1 Drain engine | cost=3 drain_per_turn=1
+1 Extra turn spell | cost=5 extra_turn draw=1
