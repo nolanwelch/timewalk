@@ -2,7 +2,7 @@
 # Chosen because its stock win rate is almost exactly the fair 25% (playgroup.gg,
 # 688 tracked games), it is a balanced ramp/threat/removal/wipe deck, and most of its
 # power is in things the simulator models. Overrides below are marked with '|'.
-# List: mtg.wtf / EDHREC. AI-generated selection and overrides; see README.
+# List: mtg.wtf / EDHREC. Overrides are explained in the README.
 Commander
 1 Pantlaza, Sun-Favored | draw_per_turn=1   # discover on each Dinosaur ETB ~ one free card a turn
 Deck

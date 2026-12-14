@@ -1,5 +1,5 @@
 # Example plain decklist (Moxfield-style export). No tags needed: names are
-# looked up in cards.json.gz. AI-generated example list, not a tuned deck.
+# looked up in cards.json.gz. Example list, not a tuned deck.
 Commander
 1 Kinnan, Bonder Prodigy (IKO) 192
 

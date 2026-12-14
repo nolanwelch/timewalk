@@ -2,8 +2,7 @@
 """
 build_card_db.py: derive goldfish.py tags for every card from Forge's card scripts.
 
-AI-generated: Claude wrote this for Nolan (December 2026). The tags are
-heuristics read off Forge's rules scripts. They are usually right about what a
+The tags are heuristics read off Forge's rules scripts. They are usually right about what a
 card *does*, and often rough about *how much* (X costs, conditional effects).
 
 Usage:

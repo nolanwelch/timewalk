@@ -1,5 +1,5 @@
 /* sim.js: Time Walk goldfish simulator, JavaScript port of goldfish.py.
- * AI-generated: Claude wrote this for Nolan (December 2026). Rough model, not a rules engine.
+ * Rough model, not a rules engine.
  * Runs as a Web Worker in the page (messages below) or as a module under node.
  */
 "use strict";

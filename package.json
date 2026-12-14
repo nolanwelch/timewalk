@@ -1,7 +1,7 @@
 {
   "name": "timewalk",
   "private": true,
-  "description": "Time Walk power metric for Commander decks (static site). AI-generated with Claude.",
+  "description": "Time Walk power metric for Commander decks (static site).",
   "license": "GPL-3.0-only",
   "scripts": {
     "build": "python3 web/build.py",

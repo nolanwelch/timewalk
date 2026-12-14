@@ -1,6 +1,6 @@
 # cEDH-style combo deck: fast mana, nine tutors, Thassa's Oracle + Consultation/Pact,
 # Kiki-Jiki + Zealous Conscripts, free counterspells.
-# AI-generated example deck (colors and pips are ignored).
+# Example deck (colors and pips are ignored).
 1 Generic cEDH commander | commander creature cost=2 power=1 draw_per_turn=1
 30 Land | land
 1 Sol Ring | cost=1 mana=2

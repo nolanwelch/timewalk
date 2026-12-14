@@ -1,6 +1,6 @@
 # timewalk: a Time Walk power metric for Commander decks
 
-> **AI-generated:** Claude wrote this tool and README for Nolan (December 2026). It is a rough model and not a rules engine. Check its assumptions before you trust its numbers.
+> This is a rough model, not a rules engine. Check its assumptions before you trust its numbers.
 
 ## What it measures
 

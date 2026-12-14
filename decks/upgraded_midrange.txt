@@ -1,6 +1,6 @@
 # Upgraded midrange, roughly bracket 3: a few tutors, good ramp and draw,
 # Craterhoof finisher, no early two-card combos.
-# AI-generated example deck (colors are ignored).
+# Example deck (colors are ignored).
 1 Upgraded Commander | commander creature cost=3 power=3 draw_per_turn=1
 35 Untapped land | land
 1 Sol Ring | cost=1 mana=2

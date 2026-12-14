@@ -2,8 +2,7 @@
 """
 goldfish.py: score Commander decks on the "Time Walk" scale.
 
-AI-generated: Claude wrote this tool for Nolan (December 2026). It is a
-rough model, not a rules engine. Check its assumptions before relying on it.
+It is a rough model, not a rules engine. Check its assumptions before relying on it.
 
 Idea
 ----
@@ -289,7 +288,7 @@ def tag_report(path: str):
     counts = {}
     for c in cards:
         counts[c] = counts.get(c, 0) + 1
-    print(f"# Tags for {path} (AI-generated tool output; derived from Forge card scripts)")
+    print(f"# Tags for {path} (derived from Forge card scripts)")
     blank = []
     for c, n in counts.items():
         print(format_card(c, n))

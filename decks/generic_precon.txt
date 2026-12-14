@@ -1,5 +1,5 @@
 # Generic stand-in for a precon (the original made-up baseline), kept for comparison.
-# AI-generated stand-in; colors are ignored.
+# Colors are ignored.
 1 Precon Commander | commander creature cost=4 power=4
 31 Basic land | land
 6 Tapped land | land tapped

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Timewalk</title>
-<meta name="claude:search" content="A Commander (EDH) deck power calculator. Paste a decklist and it simulates thousands of games to score the deck's delta, the number of turns sooner it wins than a standard reference deck of average strength, shown on a power ruler with landmark decks. It also estimates the deck's official Commander bracket and names the checks that set it. Similar to a power level or bracket calculator.">
+<meta name="claude:search" content="A Commander (EDH) deck power calculator. Paste a decklist and it simulates thousands of games to score the deck's Δ (delta), the number of turns sooner it wins than a standard reference deck of average strength, shown on a power ruler with landmark decks. It also estimates the deck's official Commander bracket and names the checks that set it. Similar to a power level or bracket calculator.">
 <link rel="preload" href="fonts/extra-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/sans-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -95,7 +95,7 @@ footer p{max-width:80ch;margin:0 0 .6em}
 <div class="wrap">
 <div class="title">
   <h1>Timewalk</h1>
-  <p>Paste a Commander decklist. Timewalk plays it a few thousand times and scores its delta, Δ: how many turns sooner it wins than an average precon. Each turn is worth one Time Walk.</p>
+  <p>Paste a Commander decklist. Timewalk plays it a few thousand times and scores its Δ: how many turns sooner it wins than an average precon. Each turn is worth one Time Walk.</p>
 </div>
 <div class="hero">
   <div class="deckbox">
@@ -113,18 +113,16 @@ footer p{max-width:80ch;margin:0 0 .6em}
   <div class="meter">
     <div class="score">
       <span id="power"><span class="d">Δ</span>–</span>
-      <div><strong>Delta</strong><span>turns sooner than the reference precon, at a table that fights back</span></div>
     </div>
     <p id="verdict"></p>
-    <svg id="scale" role="img" aria-label="Delta ruler from −10 to +14 turns, with landmark decks"></svg>
+    <svg id="scale" role="img" aria-label="Δ ruler from −10 to +14 turns, with landmark decks"></svg>
     <div class="bracket"><span id="bNum">–</span><p id="bWhy"></p></div>
   </div>
 </div>
 </div>
 </main>
 <footer>
-  <p>The reference precon, at a delta of 0, is the unmodified Veloci-Ramp-Tor deck. It's a goldfish model, not a rules engine: no blockers, colors or commander damage. Combos, card tags, table settings and the method are in the <a href="https://github.com/nolanwelch/timewalk#readme">README</a>. Card data from <a href="https://github.com/Card-Forge/forge">Forge</a> (GPL-3.0); set in <a href="https://github.com/mozilla/Fira">Fira</a> (OFL).</p>
-  <p><b>AI-generated:</b> Claude built this tool, its scoring model and this page for Nolan (December 2026). Check it against your own games before trusting the numbers.</p>
+  <p>The reference precon, at Δ 0, is the unmodified Veloci-Ramp-Tor deck. It's a goldfish model, not a rules engine: no blockers, colors or commander damage. Combos, card tags, table settings and the method are in the <a href="https://github.com/nolanwelch/timewalk#readme">README</a>. Card data from <a href="https://github.com/Card-Forge/forge">Forge</a> (GPL-3.0); set in <a href="https://github.com/mozilla/Fira">Fira</a> (OFL).</p>
 </footer>
 
 <script>
