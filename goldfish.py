@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-goldfish.py: score Commander decks on the "Time Walk" scale.
+goldfish.py: score Commander decks in Time Walks, the command-line version of Timewalk.
 
 It is a rough model, not a rules engine. Check its assumptions before relying on it.
 
@@ -15,7 +15,7 @@ many table rounds it needs to win, and compare that with a reference deck.
   speed      T0* - T* in pure goldfish (T0* = reference deck)
   fragility  T*(disrupted) - T*(goldfish): turns lost to a standard table
   interfere  turns your interaction adds to the reference deck's clock
-  POWER      (T0*_dis - T*_dis) + lambda * (interfere - interfere_0)
+  Δ (delta)  (T0*_dis - T*_dis) + lambda * (interfere - interfere_0)
 
 The reference deck scores exactly 0. Every term is measured in Time Walks.
 
@@ -990,10 +990,10 @@ def main():
     print(f"Table: removal every {args.removal_every} rounds from round "
           f"{args.removal_start}, wipes on {args.wipe_rounds}, "
           f"counter rate {args.counter_rate}")
-    print(f"Baseline (0 TW): {ref.name}\n")
+    print(f"Baseline (Δ 0): {ref.name}\n")
     hdr = (f"{'deck':<24}{'median':>7}{'win<=4':>8}{'win<=6':>8}{'nowin':>7}"
            f"{'T*gold':>8}{'T*dis':>8}{'fragil':>8}{'interf':>8}"
-           f"{'speed':>8}{'POWER':>8}")
+           f"{'speed':>8}{'Δ':>8}")
     print(hdr)
     print("-" * len(hdr))
     for r in reps:
@@ -1008,7 +1008,7 @@ def main():
               f"{fmt(r.t_dis - r.t_gold):>8}{fmt(r.interference):>8}"
               f"{fmt(r.speed):>8}{fmt(r.power):>8}")
     print("\nAll columns after 'nowin' are in turns (= Time Walks). "
-          "POWER is relative to the baseline.")
+          "Δ is relative to the baseline.")
 
 
 if __name__ == "__main__":
