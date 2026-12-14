@@ -5,10 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Timewalk</title>
 <meta name="claude:search" content="A Commander (EDH) deck power calculator. Paste a decklist and it simulates thousands of games to score the deck's delta, the number of turns sooner it wins than a standard reference deck of average strength, shown on a power ruler with landmark decks. It also estimates the deck's official Commander bracket and names the checks that set it. Similar to a power level or bracket calculator.">
-<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/extra-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/sans-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 
-@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+/* Fira Sans in three widths: normal for text, condensed for labels, extra condensed for the title and score. */
+@font-face{font-family:Fira;src:url(fonts/sans-400.woff2) format("woff2");font-weight:400;font-stretch:100%;font-display:swap}
+@font-face{font-family:Fira;src:url(fonts/sans-400-delta.woff2) format("woff2");font-weight:400;font-stretch:100%;unicode-range:U+0394}
+@font-face{font-family:Fira;src:url(fonts/sans-600.woff2) format("woff2");font-weight:600;font-stretch:100%;font-display:swap}
+@font-face{font-family:Fira;src:url(fonts/sans-600-delta.woff2) format("woff2");font-weight:600;font-stretch:100%;unicode-range:U+0394}
+@font-face{font-family:Fira;src:url(fonts/sans-700.woff2) format("woff2");font-weight:700;font-stretch:100%;font-display:swap}
+@font-face{font-family:Fira;src:url(fonts/sans-700-delta.woff2) format("woff2");font-weight:700;font-stretch:100%;unicode-range:U+0394}
+@font-face{font-family:Fira;src:url(fonts/condensed-700.woff2) format("woff2");font-weight:700;font-stretch:75%;font-display:swap}
+@font-face{font-family:Fira;src:url(fonts/condensed-700-delta.woff2) format("woff2");font-weight:700;font-stretch:75%;unicode-range:U+0394}
+@font-face{font-family:Fira;src:url(fonts/extra-condensed-800.woff2) format("woff2");font-weight:800;font-stretch:62.5%;font-display:swap}
+@font-face{font-family:Fira;src:url(fonts/extra-condensed-800-delta.woff2) format("woff2");font-weight:800;font-stretch:62.5%;unicode-range:U+0394}
+@font-face{font-family:"Fira Mono";src:url(fonts/mono-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Fira Mono";src:url(fonts/mono-400-delta.woff2) format("woff2");font-weight:400;unicode-range:U+0394}
 /* A Commander life pad: cool graph paper, ballpoint ink for figures, red pencil for your deck. */
 :root{color-scheme:light dark;
   --paper:light-dark(#fbfcfd,#12161c);--grid:light-dark(#e2e9f1,#1b222c);--rule:light-dark(#cdd6e0,#2b3440);
@@ -17,21 +30,21 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
-body{margin:0;background:var(--paper);color:var(--text);font:400 16px/1.55 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
-h1,h2,h3{font-weight:750;line-height:1;margin:0}
-h1{font-size:clamp(52px,9vw,112px);font-stretch:62%;font-weight:850;letter-spacing:-.01em;word-spacing:.08em;color:var(--ink)}
-h2{font-size:clamp(28px,3.6vw,40px);font-stretch:72%;margin-bottom:.35em}
-h3{font-size:17px;font-stretch:88%;font-weight:700}
+body{margin:0;background:var(--paper);color:var(--text);font:400 16px/1.55 Fira,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+h1,h2,h3{font-weight:700;line-height:1;margin:0}
+h1{font-size:clamp(52px,9vw,112px);font-stretch:62.5%;font-weight:800;letter-spacing:-.01em;word-spacing:.08em;color:var(--ink)}
+h2{font-size:clamp(28px,3.6vw,40px);font-stretch:75%;margin-bottom:.35em}
+h3{font-size:17px;font-stretch:100%;font-weight:700}
 p{margin:0 0 1em}
 a{color:var(--ink)}
-code{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+code{font:14px "Fira Mono",ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
 .band{padding-block:clamp(32px,5vw,64px);padding-inline:max(5vw,16px)}
 .wrap{max-width:1200px;margin:0 auto}
 .soft{color:var(--soft)}
 .small{font-size:14px}
 .intro{max-width:64ch;color:var(--soft);font-size:15px}
 button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
-button{min-height:44px;padding:0 18px;border-radius:2px;border:1.5px solid var(--text);background:transparent;cursor:pointer;font-weight:650;font-stretch:88%}
+button{min-height:44px;padding:0 18px;border-radius:2px;border:1.5px solid var(--text);background:transparent;cursor:pointer;font-weight:600;font-stretch:100%}
 button:hover{background:var(--wash)}
 button:disabled{opacity:.5;cursor:progress}
 .go{background:var(--ink);border-color:var(--ink);color:var(--paper)}
@@ -54,21 +67,22 @@ main{flex:1}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .row>select{flex:1 1 auto}
 textarea{width:100%;height:clamp(264px,40vh,408px);border:1.5px solid var(--rule);border-radius:2px;padding:0 12px 0 44px;resize:vertical;
-  font:14.5px/24px ui-monospace,Menlo,Consolas,monospace;color:var(--text);background-color:var(--paper);background-attachment:local;
+  font:14.5px/24px "Fira Mono",ui-monospace,Menlo,Consolas,monospace;color:var(--text);background-color:var(--paper);background-attachment:local;
   background-image:linear-gradient(90deg,transparent 31px,color-mix(in srgb,var(--pencil) 45%,transparent) 31px 32.5px,transparent 32.5px),repeating-linear-gradient(transparent 0 23px,var(--grid) 23px 24px)}
 .hint{margin:0;font-size:14px;color:var(--soft)}
 #status{margin:0;min-height:1.5em;font-size:14px;color:var(--soft)}
 #status b{color:var(--pencil)}
 .meter{display:grid;gap:18px;background:var(--paper);border:1.5px solid var(--rule);padding:clamp(16px,2.4vw,28px)}
 .score{display:flex;align-items:flex-end;gap:16px 20px;flex-wrap:wrap}
-#power{font-weight:850;font-stretch:62%;font-size:clamp(96px,11.5vw,150px);line-height:.8;letter-spacing:-.02em;color:var(--ink)}
+#power{font-weight:800;font-stretch:62.5%;font-size:clamp(96px,11.5vw,150px);line-height:.8;letter-spacing:-.02em;color:var(--ink)}
+#power .d{margin-right:.08em}
 .score div{padding-bottom:4px;flex:1 1 13em;max-width:20em}
-.score strong{display:block;font-size:22px;font-stretch:75%;font-weight:750}
+.score strong{display:block;font-size:22px;font-stretch:75%;font-weight:700}
 .score span{font-size:14px;color:var(--soft)}
 #verdict{margin:0;font-size:17px;font-weight:600}
 #scale{width:100%;height:120px;display:block;overflow:visible}
 .bracket{display:flex;align-items:baseline;gap:6px 16px;flex-wrap:wrap;border-top:1.5px solid var(--rule);padding-top:16px}
-#bNum{font-weight:850;font-stretch:62%;font-size:44px;line-height:.9;color:var(--ink);white-space:nowrap}
+#bNum{font-weight:800;font-stretch:62.5%;font-size:44px;line-height:.9;color:var(--ink);white-space:nowrap}
 #bNum small{font-size:22px;font-stretch:75%;font-weight:700;color:var(--text);margin-right:6px}
 .bracket p{margin:0;flex:1 1 16em;font-size:14px;color:var(--soft)}
 .bracket p b{color:var(--text)}
@@ -81,7 +95,7 @@ footer p{max-width:80ch;margin:0 0 .6em}
 <div class="wrap">
 <div class="title">
   <h1>Timewalk</h1>
-  <p>Paste a Commander decklist. Timewalk plays it a few thousand times and scores its delta: how many turns sooner it wins than an average precon. Each turn is worth one Time Walk.</p>
+  <p>Paste a Commander decklist. Timewalk plays it a few thousand times and scores its delta, Δ: how many turns sooner it wins than an average precon. Each turn is worth one Time Walk.</p>
 </div>
 <div class="hero">
   <div class="deckbox">
@@ -98,7 +112,7 @@ footer p{max-width:80ch;margin:0 0 .6em}
   </div>
   <div class="meter">
     <div class="score">
-      <span id="power">–</span>
+      <span id="power"><span class="d">Δ</span>–</span>
       <div><strong>Delta</strong><span>turns sooner than the reference precon, at a table that fights back</span></div>
     </div>
     <p id="verdict"></p>
@@ -109,7 +123,7 @@ footer p{max-width:80ch;margin:0 0 .6em}
 </div>
 </main>
 <footer>
-  <p>The reference precon, at a delta of 0, is the unmodified Veloci-Ramp-Tor deck. It's a goldfish model, not a rules engine: no blockers, colors or commander damage. Combos, card tags, table settings and the method are in the <a href="https://github.com/nolanwelch/timewalk#readme">README</a>. Card data from <a href="https://github.com/Card-Forge/forge">Forge</a> (GPL-3.0); set in <a href="https://github.com/Omnibus-Type/Archivo">Archivo</a> (OFL).</p>
+  <p>The reference precon, at a delta of 0, is the unmodified Veloci-Ramp-Tor deck. It's a goldfish model, not a rules engine: no blockers, colors or commander damage. Combos, card tags, table settings and the method are in the <a href="https://github.com/nolanwelch/timewalk#readme">README</a>. Card data from <a href="https://github.com/Card-Forge/forge">Forge</a> (GPL-3.0); set in <a href="https://github.com/mozilla/Fira">Fira</a> (OFL).</p>
   <p><b>AI-generated:</b> Claude built this tool, its scoring model and this page for Nolan (December 2026). Check it against your own games before trusting the numbers.</p>
 </footer>
 
@@ -233,7 +247,7 @@ async function score() {
       return;
     }
     const r = m.result;
-    $("power").textContent = fmt(r.power);
+    $("power").innerHTML = `<span class="d">Δ</span>${fmt(r.power)}`;
     $("verdict").textContent = verdict(r.power);
     view = {power: r.power};
     drawScale();
