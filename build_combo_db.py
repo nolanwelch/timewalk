@@ -17,10 +17,16 @@ Usage:
   python3 build_combo_db.py                      # download the bulk file
   python3 build_combo_db.py variants.json.gz     # or read a local copy
 """
-import gzip, json, pathlib, re, sys, unicodedata, urllib.request
+import gzip, json, pathlib, re, sys, unicodedata, urllib.error, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent
-URL = "https://backend.commanderspellbook.com/variants.json.gz"
+# The API docs point to a bulk export at /variants.json.gz; these are the places it has lived.
+URLS = (
+    "https://json.commanderspellbook.com/variants.json.gz",
+    "https://json.commanderspellbook.com/variants.json",
+    "https://backend.commanderspellbook.com/variants.json.gz",
+    "https://backend.commanderspellbook.com/variants.json",
+)
 UA = "timewalk/1.0 (+https://timewalk.nwe.dev; https://github.com/nolanwelch/timewalk)"
 MAX_CARDS = 4
 
@@ -41,9 +47,17 @@ def norm(name: str) -> str:
 
 def load_bulk(src):
     if src is None:
-        req = urllib.request.Request(URL, headers={"User-Agent": UA, "Accept-Encoding": "identity"})
-        with urllib.request.urlopen(req, timeout=300) as r:
-            raw = r.read()
+        for url in URLS:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "identity"})
+            try:
+                with urllib.request.urlopen(req, timeout=300) as r:
+                    raw = r.read()
+                print(f"downloaded {url} ({len(raw) / 1e6:.1f} MB)")
+                break
+            except urllib.error.HTTPError as e:
+                print(f"{url}: HTTP {e.code}")
+        else:
+            sys.exit("Commander Spellbook's bulk export wasn't found at any known address.")
     else:
         raw = pathlib.Path(src).read_bytes()
     if raw[:2] == b"\x1f\x8b":
