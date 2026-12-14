@@ -1,5 +1,8 @@
-# Example plain decklist (Moxfield-style export). No tags needed: names are
-# looked up in cards.json.gz. Example list, not a tuned deck.
+# Example deck: replace it with your own list.
+# Combos only count if you declare them, like this:
+COMBO Kinnan, Bonder Prodigy + Basalt Monolith
+COMBO Isochron Scepter + Dramatic Reversal
+
 Commander
 1 Kinnan, Bonder Prodigy (IKO) 192
 
@@ -95,9 +98,3 @@ Deck
 1 Fabricate
 1 Fact or Fiction
 1 Snapback
-
-Sideboard
-1 Some Card Not Played
-
-COMBO Kinnan, Bonder Prodigy + Basalt Monolith
-COMBO Isochron Scepter + Dramatic Reversal

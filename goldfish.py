@@ -161,7 +161,7 @@ SKIP_SECTIONS = ("sideboard", "maybeboard", "considering", "token")
 
 
 def clean_name(name: str):
-    is_cmdr = "*CMDR*" in name.upper()
+    is_cmdr = "*CMDR*" in name.upper() or "[COMMANDER" in name.upper()   # Moxfield or Archidekt
     name = re.sub(r"\*[A-Za-z]+\*", "", name)                   # *F*, *CMDR*
     name = re.sub(r"\[[^\]]*\]", "", name)                      # [Ramp] categories
     name = re.sub(r"\s+\([A-Za-z0-9]{2,6}\)(\s+\S+)?\s*$", "", name)   # (SET) 123
@@ -193,7 +193,8 @@ def load_cards(path: str):
     """Return (cards, combo specs, notes). Accepts tagged lines, plain decklists
     (Moxfield/Archidekt/MTGO style, looked up in cards.json.gz), or a mix."""
     cards, combo_specs, unknown, etbwin = [], [], [], set()
-    section = "deck"
+    entries = []                            # (card, count, block) to find an MTGO-style commander
+    section, block = "deck", 0
     with open(path, encoding="utf-8") as fh:
         for lineno, raw in enumerate(fh, 1):
             where = f"{path}:{lineno}"
@@ -201,6 +202,8 @@ def load_cards(path: str):
             if not line:
                 if section.startswith("commander"):
                     section = "deck"        # a blank line ends the commander block
+                if entries and entries[-1][2] == block:
+                    block += 1
                 continue
             m = re.match(r"^commanders?\s*:\s*(\S.*)$", line, re.I)
             if m:                           # one-line form: "Commander: Name"
@@ -234,9 +237,17 @@ def load_cards(path: str):
             kw.update(parse_tags(tags, where))
             if is_cmdr or section.startswith("commander"):
                 kw["commander"] = True
-            cards.extend([Card(name=name, **kw)] * count)
+            card = Card(name=name, **kw)
+            cards.extend([card] * count)
+            entries.append((card, count, block))
             if section == "commander-inline":
                 section = "deck"
+    # MTGO puts the commander alone after a blank line at the end of the list.
+    lb = entries[-1][2] if entries else 0
+    last = [e for e in entries if e[2] == lb]
+    if not any(c.commander for c in cards) and lb > 0 and len(last) == 1 and last[0][1] == 1:
+        old = last[0][0]
+        cards = [replace(old, commander=True) if c is old else c for c in cards]
     if unknown:
         hint = "" if card_db() else " (cards.json.gz not found next to goldfish.py)"
         sys.exit("Unknown cards; fix the name or add tags after a '|'" + hint +
@@ -252,7 +263,7 @@ def load_cards(path: str):
             entry = lookup(pname)
             pname = entry["name"] if entry else pname
             if pname not in by_name:
-                sys.exit(f"{where}: combo piece {pname!r} isn't in the deck")
+                sys.exit(f"{where}: a COMBO line names {pname}, but it isn't in the list")
             old = by_name[pname]
             hold = old.hold or star or not old.is_permanent or pname in etbwin
             new = replace(old, combo=old.combo + (cname,), hold=hold)

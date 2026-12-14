@@ -57,7 +57,8 @@ The stock win rates come from playgroup.gg (December 2026). All four average pre
 Paste a Moxfield, Archidekt or MTGO-style export. Each card name is looked up in `cards.json.gz`, which holds tags derived from the rules scripts of about 34,500 cards in [Forge](https://github.com/Card-Forge/forge), the open-source MTG engine. See `decks/kinnan_plain.txt` for an example.
 
 - Counts like `1`, `1x`, or none are all fine, and set codes such as `(IKO) 192`, foil markers like `*F*` and Archidekt `[Category]` tags are ignored.
-- Mark the commander yourself; Moxfield's plain-text export leaves it out. Any of these works: a first line like `Commander: Loki, the Deceiver`; a `Commander` header followed by the name, ended by a blank line or a `Deck` header; or `*CMDR*` after the card's name. Sideboard, maybeboard and tokens sections are skipped.
+- Archidekt's `[Commander]` category and MTGO's commander (a single card after the last blank line) are found automatically. Moxfield's plain-text export leaves the commander out, so mark it yourself with any of these: a first line like `Commander: Loki, the Deceiver`; a `Commander` header followed by the name, ended by a blank line or a `Deck` header; or `*CMDR*` after the card's name. Sideboard, maybeboard and tokens sections are skipped.
+- Misspelled names are reported with the closest real card name.
 - Names match with or without accents (`Lim-Dul` finds Lim-Dûl), and split or double-faced cards match on their front face.
 - Declare combos on their own lines: `COMBO Thassa's Oracle + Demonic Consultation`. Instants, sorceries and cards that win when they enter are automatically held for the combo turn. Add `*` to a piece to hold it too.
 - To fix or add tags for one card, put them after a `|`, as in `1 Sylvan Library | draw_per_turn=1`. They override the looked-up tags.

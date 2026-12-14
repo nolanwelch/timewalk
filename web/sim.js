@@ -52,7 +52,7 @@ const SECTION_RE = /^(?:\/\/\s*)?(commanders?|deck|main\s*deck|mainboard|main|si
 const SKIP = ["sideboard", "maybeboard", "considering", "token"];
 
 function cleanName(name) {
-  const isCmdr = /\*CMDR\*/i.test(name);
+  const isCmdr = /\*CMDR\*|\[commander/i.test(name);   // *CMDR* (Moxfield) or [Commander{top}] (Archidekt)
   name = name.replace(/\*[A-Za-z]+\*/g, "").replace(/\[[^\]]*\]/g, "")
     .replace(/\s+\([A-Za-z0-9]{2,6}\)(\s+\S+)?\s*$/, "").replace(/’/g, "'").trim();
   return { name, isCmdr };
@@ -84,12 +84,14 @@ function lookup(db, name) {
 function loadCards(text, db) {
   let cards = [];
   const combos = [], unknown = [], errors = [], etbwin = new Set();
-  let section = "deck";
+  const entries = [];               // [{card, name, kw, count, block}] to find an MTGO-style commander
+  let section = "deck", block = 0;
   text.split(/\r?\n/).forEach((raw, i) => {
     const where = `line ${i + 1}`;
     let line = raw.split(/(?:^|\s)#/)[0].trim();
     if (!line) {                      // a blank line ends the commander block
       if (section.startsWith("commander")) section = "deck";
+      if (entries.length && entries[entries.length - 1].block === block) block++;
       return;
     }
     const inline = line.match(/^commanders?\s*:\s*(\S.*)$/i);
@@ -112,14 +114,22 @@ function loadCards(text, db) {
       const p = parseTags(entry[1], where, errors);
       kw = p.kw;
       if (p.flags.has("etbwin")) etbwin.add(name);
-    } else if (!tags.trim()) { unknown.push(`${where}: ${name}`); return; }
+    } else if (!tags.trim()) { unknown.push({where, name}); return; }
     Object.assign(kw, parseTags(tags, where, errors).kw);
     if (isCmdr || section.startsWith("commander")) kw.commander = true;
     const card = makeCard(name, kw);
     card.override = !!tags.trim();
     for (let k = 0; k < count; k++) cards.push(card);
+    entries.push({card, name, kw, count, block});
     if (section === "commander-inline") section = "deck";
   });
+  // MTGO puts the commander alone after a blank line at the end of the list.
+  const lb = entries.length ? entries[entries.length - 1].block : 0, lastBlock = entries.filter(e => e.block === lb);
+  if (!cards.some(c => c.commander) && lb > 0 && lastBlock.length === 1 && lastBlock[0].count === 1) {
+    const e = lastBlock[0], nu = makeCard(e.name, {...e.kw, commander: true});
+    nu.override = e.card.override;
+    cards = cards.map(c => (c === e.card ? nu : c));
+  }
   combos.forEach(([spec, where], i) => {
     const cname = `combo${i + 1}`;
     for (const piece of spec.split("+")) {
@@ -128,13 +138,39 @@ function loadCards(text, db) {
       const e = lookup(db, pname);
       if (e) pname = e[0];
       const old = cards.find(c => c.name === pname);
-      if (!old) { errors.push(`${where}: combo piece "${pname}" isn't in the deck`); continue; }
+      if (!old) { errors.push(`${where}: a COMBO line names ${pname}, but it isn't in the list`); continue; }
       const nu = finish({ ...old, combo: [...old.combo, cname],
         hold: old.hold || star || !old.isPerm || etbwin.has(pname) });
       cards = cards.map(c => (c === old ? nu : c));
     }
   });
-  return { cards, errors, unknown };
+  return { cards, errors, unknown: unknown.map(u => `${u.where}: ${u.name}` + suggest(db, u.name)) };
+}
+
+/* "did you mean" for a misspelled name: the closest card name by edit distance, if it's close. */
+function editDistance(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({length: b.length + 1}, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (cur[j] < best) best = cur[j];
+    }
+    if (best > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function suggest(db, name) {
+  const q = norm(name), max = Math.min(3, Math.max(1, Math.floor(q.length / 4)));
+  let best = null, bestD = max + 1;
+  for (const [k, v] of db) {
+    const d = editDistance(q, norm(k), Math.min(max, bestD - 1));
+    if (d < bestD) { bestD = d; best = v[0]; if (d === 1) break; }
+  }
+  return best ? ` (did you mean ${best}?)` : "";
 }
 
 function buildDeck(cards) {
@@ -699,7 +735,8 @@ async function handle(msg, post) {
     const s = msg.settings;
     const key = JSON.stringify(s);
     let steps = 0;
-    const tick = () => post({ type: "progress", id: msg.id, done: ++steps, of: refCache.has(key) ? 4 : 8 });
+    const of = refCache.has(key) ? 4 : 8;
+    const tick = () => post({ type: "progress", id: msg.id, done: ++steps, of });
     if (!refCache.has(key)) {
       const ref = buildDeck(loadCards(msg.refText, db).cards);
       refCache.set(key, measure(ref, ref, s, null, tick));

@@ -76,6 +76,8 @@ textarea{width:100%;height:clamp(264px,40vh,408px);border:1.5px solid var(--rule
 .score{display:flex;align-items:flex-end;gap:16px 20px;flex-wrap:wrap}
 #power{font-weight:800;font-stretch:62.5%;font-size:clamp(96px,11.5vw,150px);line-height:.8;letter-spacing:-.02em;color:var(--ink)}
 #power .d{margin-right:.08em}
+.meter{transition:opacity .15s}
+.meter.stale{opacity:.35}
 .score div{padding-bottom:4px;flex:1 1 13em;max-width:20em}
 .score div strong{display:block;font-size:22px;font-stretch:75%;font-weight:700}
 .score div span{font-size:14px;color:var(--soft)}
@@ -95,7 +97,7 @@ footer p{max-width:80ch;margin:0 0 .6em}
 <div class="wrap">
 <div class="title">
   <h1>Timewalk</h1>
-  <p>Paste a Commander decklist. Timewalk plays it a few thousand times and scores its Δ: how many turns sooner it wins than an average precon. Each turn is worth one Time Walk.</p>
+  <p>Paste a Commander decklist. Timewalk plays it a few thousand times and scores its Δ: how many turns sooner it wins than an average precon, at a table that fights back. Each turn is worth one Time Walk.</p>
 </div>
 <div class="hero">
   <div class="deckbox">
@@ -104,9 +106,9 @@ footer p{max-width:80ch;margin:0 0 .6em}
       <select id="example"></select>
     </div>
     <textarea id="deck" spellcheck="false" aria-label="Decklist"></textarea>
-    <p class="hint">Moxfield, Archidekt or MTGO export. If the commander is missing, add <code>Commander: Name</code> at the top.</p>
+    <p class="hint">Moxfield, Archidekt or MTGO export. If the commander is missing, add <code>Commander: Name</code> at the top. Declare combos as <code>COMBO Card A + Card B</code>, or they won't count.</p>
     <div class="row">
-      <button class="go" id="score">Score deck</button>
+      <button class="go" id="score" title="Ctrl+Enter or ⌘+Enter in the list">Score deck</button>
       <p id="status" role="status"></p>
     </div>
   </div>
@@ -132,7 +134,7 @@ const REF = DECKS.find(d => d.ref).text;
 const SETTINGS = {trials: 2000, seed: 1, base: 2, lambda: 0.5, removalEvery: 2, removalStart: 3, wipeRounds: [7], counterRate: 0.15};
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-const fmt = (x, d = 1) => x === Infinity ? "no win" : (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(d);
+const fmt = (x, d = 1) => !isFinite(x) ? "–" : (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(d);
 const store = {
   get(k, d) { try { const v = localStorage.getItem("twm:" + k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem("twm:" + k, JSON.stringify(v)); } catch {} },
@@ -165,14 +167,21 @@ function startWorker() {
 /* ---------- examples ---------- */
 $("example").innerHTML = `<option value="">Choose a deck…</option>` +
   DECKS.map((d, i) => `<option value="${i}">${esc(d.name)}</option>`).join("");
+const exampleIndex = text => DECKS.findIndex(d => d.text === text);
+const syncExample = () => { const i = exampleIndex($("deck").value); $("example").value = i < 0 ? "" : i; };
 $("example").addEventListener("change", e => {
   const d = DECKS[e.target.value];
   if (!d) return;
-  $("deck").value = d.text; e.target.value = "";
+  const own = $("deck").value.trim() && exampleIndex($("deck").value) < 0;
+  if (own && !confirm("Replace your list with this example?")) { syncExample(); return; }
+  $("deck").value = d.text;
   store.set("draft", {text: d.text});
-  score();
+  score({user: true});
 });
-$("deck").addEventListener("input", () => store.set("draft", {text: $("deck").value}));
+$("deck").addEventListener("input", () => { store.set("draft", {text: $("deck").value}); syncExample(); });
+// Clicking into an untouched example selects it all, so pasting replaces it.
+$("deck").addEventListener("focus", () => { if (exampleIndex($("deck").value) >= 0) setTimeout(() => $("deck").select(), 0); });
+$("deck").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); score({user: true}); } });
 
 /* ---------- power ruler ---------- */
 const LANDMARKS = [
@@ -232,38 +241,54 @@ function verdict(p) {
   if (p < 9) return "Very high power, near the edge of competitive.";
   return "Competitive speed and resilience.";
 }
-async function score() {
+let running = false;
+function stale(on) { $("power").closest(".meter").classList.toggle("stale", on); }
+async function score({user = false} = {}) {
+  if (running) return;
   const text = $("deck").value;
-  if (!text.trim()) { $("status").textContent = "Paste a decklist first."; return; }
-  $("score").disabled = true;
+  if (!text.trim()) { stale(true); $("status").textContent = "Paste a decklist first."; return; }
+  running = true;
+  $("score").disabled = $("example").disabled = true;
+  stale(true);
   $("status").textContent = "Simulating…";
   try {
     const m = await call({type: "score", text, refText: REF, settings: SETTINGS},
       p => { $("status").textContent = `Simulating… ${Math.round(100 * p.done / p.of)}%`; });
     if (m.type === "parsed") {
-      $("status").innerHTML = m.unknown.length ? `<b>Not recognized:</b> ${esc(m.unknown.join("; "))}. Check the spelling, then score again.` : esc(m.errors[0] || "No cards found. Paste one card per line.");
+      $("status").innerHTML = m.unknown.length ? `<b>Not recognized:</b> ${esc(m.unknown.join("; "))}. Fix the spelling, then score again.` : esc(m.errors[0] || "No cards found. Paste one card per line.");
       return;
     }
-    const r = m.result;
+    const r = m.result, won = isFinite(r.power);
     $("power").innerHTML = `<span class="d">Δ</span>${fmt(r.power)}`;
-    $("verdict").textContent = verdict(r.power);
-    view = {power: r.power};
+    $("verdict").textContent = won ? verdict(r.power) : `It never won in ${SETTINGS.trials.toLocaleString()} games. Is the list complete?`;
+    view = won ? {power: r.power} : null;
     drawScale();
     renderBracket(m.bracket);
+    stale(false);
     const cmd = m.summary.commanders, n = m.summary.total;
-    $("status").innerHTML = (cmd.length ? "" : `<b>No commander marked.</b> Add <code>Commander: Name</code> at the top. `) +
-      (n !== 100 ? esc(`The list has ${n} cards, not 100.`) : "");
+    const gc = m.bracket.checks.find(c => c.label === "Game Changers"), nGc = parseInt(gc && gc.found) || 0;
+    const noCombos = !/^\s*COMBO\b/im.test(text) && (m.bracket.estimate >= 4 || nGc >= 4);
+    const notes = [];
+    if (n < 95) notes.push(`<b>The list has only ${n} cards.</b> Paste the whole deck for a fair score.`);
+    else if (n !== 100) notes.push(esc(`The list has ${n} cards, not 100.`));
+    if (!cmd.length) notes.push(`<b>No commander found,</b> so it's scored as if the commander were in the library. Add <code>Commander: Name</code> at the top.`);
+    if (noCombos) notes.push(`<b>No combos declared.</b> If this deck wins with a combo, add a line like <code>COMBO Card A + Card B</code>, or it will score low.`);
+    if (!notes.length && exampleIndex(text) >= 0) notes.push("That's an example deck. Paste your own list to replace it.");
+    $("status").innerHTML = notes.join(" ");
+    if (user) { const b = $("power").getBoundingClientRect(); if (b.top < 0 || b.bottom > innerHeight) $("power").scrollIntoView({block: "center", behavior: "smooth"}); }
   } catch (err) {
     $("status").textContent = "The simulation stopped: " + err.message;
   } finally {
-    $("score").disabled = false;
+    running = false;
+    $("score").disabled = $("example").disabled = false;
   }
 }
-$("score").addEventListener("click", score);
+$("score").addEventListener("click", () => score({user: true}));
 
 /* ---------- start ---------- */
 const draft = store.get("draft", null);
 $("deck").value = draft && draft.text ? draft.text : DECKS[1].text;
+syncExample();
 drawScale();
 startWorker();
 score();
