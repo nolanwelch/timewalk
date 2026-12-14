@@ -5,6 +5,9 @@
 /cards.json
   Cache-Control: public, max-age=86400
 
+/combos.json
+  Cache-Control: public, max-age=86400
+
 /sim.js
   Cache-Control: public, max-age=3600
 

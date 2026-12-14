@@ -452,8 +452,8 @@ class Game {
     return this.hand.reduce((s, c) =>
       s + (c.ritual && !c.isPerm && !exclude.includes(c) ? Math.max(0, c.ritual - c.cost) : 0), 0);
   }
-  fireRitual() {
-    const rits = this.hand.filter(c => c.ritual && !c.isPerm && c.cost <= this.pool && c.ritual > c.cost);
+  fireRitual(exclude = []) {
+    const rits = this.hand.filter(c => c.ritual && !c.isPerm && c.cost <= this.pool && c.ritual > c.cost && !exclude.includes(c));
     if (!rits.length) return false;
     const r = argmax(rits, c => c.ritual - c.cost);
     removeOne(this.hand, r); this.gy.push(r); this.pool += r.ritual - r.cost;
@@ -475,7 +475,7 @@ class Game {
       if (!ok) continue;
       const need = handCards.reduce((s, c) => s + c.cost, 0);
       if (need > this.pool + this.ritualGain(handCards)) continue;
-      while (this.pool < need && this.fireRitual()) {}
+      while (this.pool < need && this.fireRitual(handCards)) {}   // never burn a combo piece
       if (this.pool < need) continue;
       let all = true;
       for (const c of handCards) if (!this.cast(c)) { all = false; break; }

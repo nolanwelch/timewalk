@@ -1,9 +1,4 @@
 # Example deck: replace it with your own list.
-# Combos are found automatically. These two only make infinite mana, so
-# they're declared by hand to count as wins:
-COMBO Kinnan, Bonder Prodigy + Basalt Monolith
-COMBO Isochron Scepter + Dramatic Reversal
-
 Commander
 1 Kinnan, Bonder Prodigy (IKO) 192
 

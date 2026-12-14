@@ -704,9 +704,9 @@ class Game:
         return sum(max(0, c.ritual - c.cost) for c in self.hand
                    if c.ritual and not c.is_permanent and c not in exclude)
 
-    def fire_ritual(self) -> bool:
+    def fire_ritual(self, exclude=()) -> bool:
         rits = [c for c in self.hand if c.ritual and not c.is_permanent
-                and c.cost <= self.pool and c.ritual > c.cost]
+                and c.cost <= self.pool and c.ritual > c.cost and c not in exclude]
         if not rits:
             return False
         r = max(rits, key=lambda c: c.ritual - c.cost)
@@ -734,7 +734,7 @@ class Game:
                 need = sum(c.cost for c in hand_cards)
                 if need > self.pool + self.ritual_gain(exclude=hand_cards):
                     continue
-                while self.pool < need and self.fire_ritual():
+                while self.pool < need and self.fire_ritual(exclude=hand_cards):   # never burn a piece
                     pass
                 if self.pool < need:
                     continue

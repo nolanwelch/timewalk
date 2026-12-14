@@ -272,8 +272,9 @@ async function score({user = false} = {}) {
     const gc = m.bracket.checks.find(c => c.label === "Game Changers"), nGc = parseInt(gc && gc.found) || 0;
     const found = m.combos || [];
     $("combos").hidden = !found.length;
-    $("combos").innerHTML = found.length ? `<b>Combos found:</b> ` + found.map(c =>
-      `<a href="https://commanderspellbook.com/combo/${encodeURIComponent(c.id)}/">${esc(c.cards.join(" + "))}</a>`).join("; ") + "." : "";
+    const link = c => `<a href="https://commanderspellbook.com/combo/${encodeURIComponent(c.id)}/">${esc(c.cards.join(" + "))}</a>`;
+    $("combos").innerHTML = found.length ? `<b>Combos found:</b> ` + found.slice(0, 4).map(link).join("; ") +
+      (found.length > 4 ? `, and ${found.length - 4} more.` : ".") : "";
     const noCombos = !found.length && !/^\s*COMBO\b/im.test(text) && (m.bracket.estimate >= 4 || nGc >= 4);
     const notes = [];
     if (n < 95) notes.push(`<b>The list has only ${n} cards.</b> Paste the whole deck for a fair score.`);
