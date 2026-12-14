@@ -1,4 +1,4 @@
-# Time Walk power metric for Commander decks
+# timewalk: a Time Walk power metric for Commander decks
 
 > **AI-generated:** Claude wrote this tool and README for Nolan (December 2026). It is a rough model and not a rules engine. Check its assumptions before you trust its numbers.
 
@@ -72,7 +72,6 @@ git -C forge sparse-checkout set forge-gui/res/cardsfolder
 python3 build_card_db.py forge/forge-gui/res/cardsfolder cards.json.gz
 ```
 
-Forge is GPL-3.0. `cards.json.gz` holds derived tags, not Forge's scripts. If you redistribute it, check that this is consistent with Forge's license.
 
 ## Hand-tagged deck format
 
@@ -113,3 +112,7 @@ Text after `#` is a comment. Colors, color pips and card types beyond what the t
 - Vampiric Tutor and Imperial Seal put the card into your hand rather than on top of your library.
 - The pilot plays greedily from a fixed priority list: mana first, then tutors, engines, combo pieces, draw, threats.
 - Interference is measured against the reference deck only. It counts the effect of your interaction on that deck's clock, even after you would already have won.
+
+## License
+
+GPL-3.0; see `LICENSE`. The card database (`cards.json.gz`, `web/cards.json`) is derived from the card scripts of [Forge](https://github.com/Card-Forge/forge), which is also GPL-3.0.
