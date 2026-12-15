@@ -44,6 +44,8 @@ Decklists are Moxfield, Archidekt or MTGO exports. Card effects come from the sc
 
 ## Development
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how changes are made and reviewed.
+
 - `web/` is the static site, deployed to Cloudflare on every push to `main`. Edit `web/index.template.html`, then run `python3 web/build.py`.
 - `web/sim.js` is a JavaScript port of `goldfish.py`; change both together.
 - `tests/sim_smoke.js` checks the JavaScript simulator; CI runs it with `goldfish.py` on every push.
