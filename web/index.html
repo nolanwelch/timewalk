@@ -109,7 +109,7 @@ footer p{max-width:80ch;margin:0 0 .6em}
       <select id="example"></select>
     </div>
     <textarea id="deck" spellcheck="false" aria-label="Decklist"></textarea>
-    <p class="hint">A Moxfield or EDHRec link, or a Moxfield, Archidekt or MTGO export. If the commander is missing, add <code>Commander: Name</code> at the top. Combos are found automatically from Commander Spellbook; add <code>COMBO Card A + Card B</code> for any it misses.</p>
+    <p class="hint">Paste a Moxfield, Archidekt or EDHRec link anywhere in the box, or a Moxfield, Archidekt or MTGO export. If the commander is missing, add <code>Commander: Name</code> at the top. Combos are found automatically from Commander Spellbook; add <code>COMBO Card A + Card B</code> for any it misses.</p>
     <div class="row">
       <button class="go" id="score" title="Ctrl+Enter or ⌘+Enter in the list">Score deck</button>
       <button id="share">Copy link</button>
@@ -130,7 +130,7 @@ footer p{max-width:80ch;margin:0 0 .6em}
 </main>
 <footer>
   <p>The reference precon, at Δ 0, is the unmodified Veloci-Ramp-Tor deck. It's a goldfish model, not a rules engine: no blockers, colors or commander damage. The method, deck format and card tags are on <a href="https://github.com/nolanwelch/timewalk">GitHub</a>. Card data from <a href="https://github.com/Card-Forge/forge">Forge</a> (GPL-3.0); combos from <a href="https://commanderspellbook.com">Commander Spellbook</a>; set in <a href="https://github.com/mozilla/Fira">Fira</a> (OFL).</p>
-  <p>Nolan Welch · <a href="https://nwe.dev">nwe.dev</a> · <a href="https://github.com/nolanwelch">github.com/nolanwelch</a></p>
+  <p>By Nolan Welch · <a href="https://nwe.dev">nwe.dev</a> · <a href="https://github.com/nolanwelch">github.com/nolanwelch</a></p>
 </footer>
 
 <script>
@@ -185,7 +185,16 @@ $("example").addEventListener("change", e => {
   score({user: true});
 });
 $("deck").addEventListener("input", () => { store.set("draft", {text: $("deck").value}); syncExample(); });
-$("deck").addEventListener("paste", () => setTimeout(() => { if (LINK.test($("deck").value.trim())) score({user: true}); }, 0));
+// Pasting a deck link replaces the whole list, so there's no need to select it all first.
+$("deck").addEventListener("paste", e => {
+  const pasted = (e.clipboardData && e.clipboardData.getData("text") || "").trim();
+  if (!LINK.test(pasted)) return;
+  e.preventDefault();
+  $("deck").value = pasted;
+  store.set("draft", {text: pasted});
+  syncExample();
+  score({user: true});
+});
 // Clicking into an untouched example selects it all, so pasting replaces it.
 $("deck").addEventListener("focus", () => { if (exampleIndex($("deck").value) >= 0) setTimeout(() => $("deck").select(), 0); });
 $("deck").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); score({user: true}); } });
@@ -248,7 +257,7 @@ function verdict(p) {
   if (p < 9) return "Very high power, near the edge of competitive.";
   return "Competitive speed and resilience.";
 }
-// A lone Moxfield or EDHRec link is swapped for its list, fetched through /api/deck.
+// A lone Moxfield, Archidekt or EDHRec link is swapped for its list, fetched through /api/deck.
 const LINK = /^https?:\/\/\S+$/i;
 async function importLink(url) {
   $("status").textContent = "Fetching the deck…";

@@ -1,4 +1,4 @@
-// Turn a Moxfield or EDHRec deck link into a plain decklist that web/sim.js reads.
+// Turn a Moxfield, Archidekt or EDHRec deck link into a plain decklist that web/sim.js reads.
 // Neither site sends CORS headers, so the page asks the Worker, which fetches here.
 
 // Each pattern maps a pasted link to the JSON the site's own pages load. Only ids
@@ -6,6 +6,8 @@
 const SOURCES = [
   {re: /^https?:\/\/(?:www\.)?moxfield\.com\/decks\/([A-Za-z0-9_-]{6,40})\/?(?:[?#].*)?$/,
    api: m => `https://api2.moxfield.com/v3/decks/all/${m[1]}`, read: moxfield},
+  {re: /^https?:\/\/(?:www\.)?archidekt\.com\/decks\/(\d{1,12})(?:\/[^?#\s]*)?(?:[?#].*)?$/,
+   api: m => `https://archidekt.com/api/decks/${m[1]}/`, read: archidekt},
   {re: /^https?:\/\/(?:www\.)?edhrec\.com\/deckpreview\/([A-Za-z0-9_-]{6,40})\/?(?:[?#].*)?$/,
    api: m => `https://edhrec.com/api/deckpreview/${m[1]}`, read: edhrec},
   // Average decks: /commanders/<slug>[/<theme or budget>]/average-deck, the older
@@ -35,6 +37,24 @@ export function moxfield(j) {
   const cmd = board("commanders"), main = board("mainboard");
   if (!main.length) throw new Error("that Moxfield deck is empty");
   return {name: j.name || "", text: ["Commander", ...cmd, "", "Deck", ...main].join("\n") + "\n"};
+}
+
+// Archidekt: cards = [{quantity, categories: [name], card: {oracleCard: {name}}}]. A card
+// in any category marked includedInDeck: false (Sideboard, Maybeboard and the like) is
+// left out; the commander sits in the "Commander" category, or whichever is isPremier.
+export function archidekt(j) {
+  const cats = j.categories || [];
+  const out = new Set(cats.filter(c => c.includedInDeck === false).map(c => c.name));
+  const premier = new Set(cats.filter(c => c.isPremier).map(c => c.name).concat("Commander"));
+  const cmd = [], main = [];
+  for (const e of j.cards || []) {
+    const name = e.card && e.card.oracleCard && e.card.oracleCard.name;
+    const c = e.categories || [];
+    if (!name || e.deletedAt || !(e.quantity > 0) || c.some(x => out.has(x))) continue;
+    (c.some(x => premier.has(x)) ? cmd : main).push(line(e.quantity, name));
+  }
+  if (!main.length) throw new Error("that Archidekt deck is empty");
+  return {name: j.name || "", text: ["Commander", ...cmd.sort(), "", "Deck", ...main.sort()].join("\n") + "\n"};
 }
 
 // EDHRec deck previews and average decks share one shape:

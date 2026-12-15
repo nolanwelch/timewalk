@@ -1,5 +1,5 @@
 // Timewalk's Worker: serves web/ as static assets, plus /api/deck, which fetches a
-// Moxfield or EDHRec decklist for the page (neither site allows cross-origin reads),
+// Moxfield, Archidekt or EDHRec decklist for the page (neither site allows cross-origin reads),
 // and /api/share, which saves a list in KV so it can be shared by a short link.
 import {match} from "./decklists.mjs";
 
@@ -10,7 +10,7 @@ const reply = (status, body, extra = {}) => new Response(body, {status, headers:
 async function deck(request, ctx) {
   const url = new URL(request.url).searchParams.get("url");
   const src = match(url);
-  if (!src) return reply(400, "Paste a Moxfield deck link or an EDHRec deck or average-deck link.");
+  if (!src) return reply(400, "Paste a Moxfield or Archidekt deck link, or an EDHRec deck or average-deck link.");
   const cache = caches.default, key = new Request(src.api);
   let res = await cache.match(key);
   if (!res) {
