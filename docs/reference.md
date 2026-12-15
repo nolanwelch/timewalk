@@ -57,6 +57,10 @@ The site's estimate is the highest bracket any check requires, never Bracket 1, 
 
 Bracket 4+ with $\Delta \ge 9$ shows as 4–5: competitive speed, with intent deciding 4 or 5.
 
+When the speed check sets the bracket and one combo won at least half of those early games, the site names it.
+
+Beside it, the site shows [Commander Spellbook's estimate](https://backend.commanderspellbook.com/estimate-bracket), fetched through the Worker's `/api/bracket`. Spellbook reads only the list: its cards and the combos they form, rated by the mana they need, without playing the deck. Its Ruthless tag covers Brackets 4 and 5 and shows as 4; its Exhibition tag shows as 2, since Bracket 1 is about intent. Where the two differ, the difference is what the games show that the list doesn't.
+
 ## Limits
 
 - A goldfish model, not a rules engine: no blockers, colors, pips, commander damage, card selection or stax. Opponents are one 120-life pool.

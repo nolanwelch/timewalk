@@ -254,15 +254,33 @@ const meterObserver = new ResizeObserver(drawScale);
 meterObserver.observe($("scale"));
 
 /* ---------- bracket ---------- */
-function renderBracket(b) {
+// sb is Commander Spellbook's estimate from the cards alone: {bracket} or {banned}, or null.
+function renderBracket(b, sb) {
   $("bNum").innerHTML = `<small>Bracket</small>${esc(b.range || b.estimate)}`;
   const top = Math.max(...b.checks.map(c => c.implies));
   const why = top <= 2 ? ["no Game Changers, combos or fast wins"] : b.checks.filter(c => c.implies === top).map(c =>
     c.label === "Game Changers" ? `${c.found.split(":")[0]} Game Changer${c.found.startsWith("1:") ? "" : "s"}` :
-    c.label === "Speed vs the table" ? c.found.replace(/, before turn 4.*$/, "").replace(/^wins before turn 8 in \d+% of games, /, "wins ") + " of games" :
+    c.label === "Speed vs the table" ? c.found.replace(/, before turn 4.*$/, "").replace(/^wins before turn 8 in \d+% of games, /, "wins ") + " of games" +
+      (c.by ? `, mostly with ${c.by.join(" + ")}` : "") :
     c.label.toLowerCase());
-  $("bWhy").innerHTML = `<b>${esc(b.range ? "Optimized or cEDH" : b.name)}.</b> ` + esc("Set by " + why.join(" and ") + ".");
+  const bench = !sb ? "" : sb.banned ? ` Commander Spellbook flags ${sb.banned.join(", ")} as banned.` :
+    ` From the cards alone, Commander Spellbook rates it Bracket ${sb.bracket}${sb.bracket === b.estimate ? " too" : ""}.`;
+  $("bWhy").innerHTML = `<b>${esc(b.range ? "Optimized or cEDH" : b.name)}.</b> ` + esc("Set by " + why.join(" and ") + "." + bench);
 }
+// Commander Spellbook's estimate, fetched through /api/bracket; null if it can't be had.
+async function spellbookBracket(cards) {
+  const commanders = [], main = new Map();
+  for (const c of cards) {
+    if (c.commander) commanders.push(c.name);
+    else main.set(c.name, (main.get(c.name) || 0) + 1);
+  }
+  try {
+    const res = await fetch("/api/bracket", {method: "POST", headers: {"content-type": "application/json"},
+      body: JSON.stringify({commanders, main: [...main]})});
+    return res.ok ? await res.json() : null;
+  } catch { return null; }
+}
+let scored = 0;               // counts scores, so a late answer for an earlier list is dropped
 
 /* ---------- scoring ---------- */
 function verdict(p) {
@@ -313,7 +331,11 @@ async function score({user = false} = {}) {
     $("verdict").textContent = won ? verdict(r.power) : `It never won in ${SETTINGS.trials.toLocaleString()} games. Is the list complete?`;
     view = won ? {power: r.power} : null;
     drawScale();
-    if (m.bracket) renderBracket(m.bracket);
+    if (m.bracket) {
+      const b = m.bracket, mine = ++scored;
+      renderBracket(b, null);
+      spellbookBracket(m.cards).then(sb => { if (sb && mine === scored) renderBracket(b, sb); });
+    }
     stale(false);
     const cmd = m.summary.commanders, n = m.summary.total;
     const gc = m.bracket && m.bracket.checks.find(c => c.label === "Game Changers"), nGc = parseInt(gc && gc.found) || 0;

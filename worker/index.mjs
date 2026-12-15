@@ -1,7 +1,9 @@
 // Timewalk's Worker: serves web/ as static assets, plus /api/deck, which fetches a
 // Moxfield, Archidekt or EDHRec decklist for the page (neither site allows cross-origin reads),
-// and /api/share, which saves a list in KV so it can be shared by a short link.
+// /api/share, which saves a list in KV so it can be shared by a short link, and /api/bracket,
+// which asks Commander Spellbook for its bracket estimate.
 import {match} from "./decklists.mjs";
+import * as spellbook from "./spellbook.mjs";
 import ASSET_VERSIONS from "./assets.json";
 
 const UA = "Timewalk/1.0 (+https://timewalk.nwe.dev)";
@@ -48,6 +50,27 @@ async function shared(id, env) {
   return reply(200, text, {"cache-control": "public, max-age=31536000, immutable"});
 }
 
+// Spellbook's answer for a list is cached for a day, under a hash of the list.
+async function bracket(request, ctx) {
+  let body;
+  try { body = spellbook.request(await request.json()); } catch { body = null; }
+  if (!body) return reply(400, "Send {commanders: [name], main: [[name, quantity]]}.");
+  const json = JSON.stringify(body);
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(json)));
+  const cache = caches.default;
+  const key = new Request(`${spellbook.ESTIMATE}?timewalk=${[...hash].map(b => b.toString(16).padStart(2, "0")).join("")}`);
+  let out = await cache.match(key);
+  if (!out) {
+    const up = await fetch(spellbook.ESTIMATE, {method: "POST", body: json,
+      headers: {"user-agent": UA, accept: "application/json", "content-type": "application/json"}});
+    if (!up.ok) return reply(502, `Commander Spellbook answered ${up.status}.`);
+    out = new Response(JSON.stringify(spellbook.read(await up.json())), {headers: {
+      "content-type": "application/json", "cache-control": "public, max-age=86400"}});
+    ctx.waitUntil(cache.put(key, out.clone()));
+  }
+  return new Response(out.body, {headers: {"content-type": "application/json", "cache-control": "no-store"}});
+}
+
 export default {
   async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
@@ -55,6 +78,11 @@ export default {
       if (request.method !== "GET") return reply(405, "GET only.", {allow: "GET"});
       try { return await deck(request, ctx); }
       catch (e) { return reply(502, "Couldn't reach that site. Try again, or paste the exported list."); }
+    }
+    if (path === "/api/bracket") {
+      if (request.method !== "POST") return reply(405, "POST only.", {allow: "POST"});
+      try { return await bracket(request, ctx); }
+      catch (e) { return reply(502, "Couldn't reach Commander Spellbook."); }
     }
     if (path === "/api/share") {
       if (request.method !== "POST") return reply(405, "POST only.", {allow: "POST"});

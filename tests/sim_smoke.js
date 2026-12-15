@@ -40,6 +40,14 @@ assert.ok(got["decks/kinnan_plain.txt"] > 8, "Kinnan should score as cEDH");
 assert.ok(got["decks/cedh_oracle.txt"] > 8, "Oracle should score as cEDH");
 console.log("ok");
 
+// The speed check names the combo behind most early wins.
+{
+  const p = load(read("decks/cedh_oracle.txt")), deck = sim.buildDeck(p.cards);
+  const r = sim.measure(deck, ref, s, base.refAlone, () => {});
+  const speed = sim.estimateBracket(p.cards, deck, {...r, power: 0}, brackets).checks.find(c => c.label === "Speed vs the table");
+  assert.deepStrictEqual(speed.by, ["Demonic Consultation", "Thassa's Oracle"]);
+}
+
 // A Universes Within flavor name scores as its real card.
 const flavor = load("Commander: Baldin, Century Herdmaster\n1 Sol Ring\n");
 assert.strictEqual(flavor.cards[0].name, "E. Honda, Sumo Champion");

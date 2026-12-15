@@ -4,6 +4,7 @@ import assert from "node:assert";
 import fs from "node:fs";
 import {createRequire} from "node:module";
 import {match} from "../worker/decklists.mjs";
+import * as spellbook from "../worker/spellbook.mjs";
 
 const api = u => (match(u) || {}).api;
 assert.strictEqual(api("https://moxfield.com/decks/A-EkKB5VfUWfzrV3KXT9rQ"), "https://api2.moxfield.com/v3/decks/all/A-EkKB5VfUWfzrV3KXT9rQ");
@@ -56,4 +57,15 @@ for (const [label, read, json] of [["moxfield", match("https://moxfield.com/deck
 assert.throws(() => match("https://moxfield.com/decks/abcdefgh").read({boards: {}}));
 assert.throws(() => match("https://edhrec.com/deckpreview/abcdefgh").read({}));
 assert.throws(() => match("https://archidekt.com/decks/1").read({cards: []}));
+
+// /api/bracket: what it sends Commander Spellbook, and how it reads the answer (shape as of Dec 2026).
+assert.deepStrictEqual(spellbook.request({commanders: ["Kinnan, Bonder Prodigy"], main: [["Basalt Monolith", 1], ["Forest", 30]]}),
+  {commanders: [{card: "Kinnan, Bonder Prodigy", quantity: 1}], main: [{card: "Basalt Monolith", quantity: 1}, {card: "Forest", quantity: 30}]});
+for (const bad of [null, {}, {commanders: [], main: [["Forest", 0]]}, {commanders: [1], main: []}, {commanders: [], main: ["Forest"]}])
+  assert.strictEqual(spellbook.request(bad), null, JSON.stringify(bad));
+const answer = (tag, cards = []) => ({bracketTag: tag, cards, combos: []});
+assert.deepStrictEqual(["E", "C", "O", "P", "S", "R"].map(t => spellbook.read(answer(t)).bracket), [2, 2, 2, 3, 3, 4]);
+assert.deepStrictEqual(spellbook.read(answer("B", [{card: {name: "Sol Ring"}, banned: false}, {card: {name: "Mana Crypt"}, banned: true}])),
+  {banned: ["Mana Crypt"]});
+assert.throws(() => spellbook.read(answer("X")));
 console.log("import ok");

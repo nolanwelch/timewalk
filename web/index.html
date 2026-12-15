@@ -154,7 +154,7 @@ async function call(msg, onProgress) {
     worker.postMessage({...msg, id});
   });
 }
-const ASSETS = {"sim.js": {"v": "d1f918e6e8", "sha256": "d1f918e6e833d8341ab1e3dda84bc30fbed77d41d76430cc8371cdd4bca6647f"}, "cards.json": {"v": "22af5d91c9", "sha256": "22af5d91c9a5e4516ba43290ff6a69af705be711108faeae094978820595475b"}, "brackets.json": {"v": "7322b36f00", "sha256": "7322b36f00e5367903d2cc3f4fe38913ad06147555dd5ea6522e18e6f8f56fc2"}, "combos.json": {"v": "493b7a4e68", "sha256": "493b7a4e6892e28b7da975abf2913be583c9ffb3e7b55186d79214d815305276"}};
+const ASSETS = {"sim.js": {"v": "922b5af2a4", "sha256": "922b5af2a4a77a593639e9f338a5b854ae9cdb385e5379e5fe03851e1edc7aaa"}, "cards.json": {"v": "22af5d91c9", "sha256": "22af5d91c9a5e4516ba43290ff6a69af705be711108faeae094978820595475b"}, "brackets.json": {"v": "7322b36f00", "sha256": "7322b36f00e5367903d2cc3f4fe38913ad06147555dd5ea6522e18e6f8f56fc2"}, "combos.json": {"v": "493b7a4e68", "sha256": "493b7a4e6892e28b7da975abf2913be583c9ffb3e7b55186d79214d815305276"}};
 // sim.js and its data are cached for good under ?v=<hash>. During a deploy a server still on the old
 // version can answer a new URL with the old file, so each file is checked against its hash and a
 // stale copy is fetched again past the cache. sim.js checks its data files the same way.
@@ -254,15 +254,33 @@ const meterObserver = new ResizeObserver(drawScale);
 meterObserver.observe($("scale"));
 
 /* ---------- bracket ---------- */
-function renderBracket(b) {
+// sb is Commander Spellbook's estimate from the cards alone: {bracket} or {banned}, or null.
+function renderBracket(b, sb) {
   $("bNum").innerHTML = `<small>Bracket</small>${esc(b.range || b.estimate)}`;
   const top = Math.max(...b.checks.map(c => c.implies));
   const why = top <= 2 ? ["no Game Changers, combos or fast wins"] : b.checks.filter(c => c.implies === top).map(c =>
     c.label === "Game Changers" ? `${c.found.split(":")[0]} Game Changer${c.found.startsWith("1:") ? "" : "s"}` :
-    c.label === "Speed vs the table" ? c.found.replace(/, before turn 4.*$/, "").replace(/^wins before turn 8 in \d+% of games, /, "wins ") + " of games" :
+    c.label === "Speed vs the table" ? c.found.replace(/, before turn 4.*$/, "").replace(/^wins before turn 8 in \d+% of games, /, "wins ") + " of games" +
+      (c.by ? `, mostly with ${c.by.join(" + ")}` : "") :
     c.label.toLowerCase());
-  $("bWhy").innerHTML = `<b>${esc(b.range ? "Optimized or cEDH" : b.name)}.</b> ` + esc("Set by " + why.join(" and ") + ".");
+  const bench = !sb ? "" : sb.banned ? ` Commander Spellbook flags ${sb.banned.join(", ")} as banned.` :
+    ` From the cards alone, Commander Spellbook rates it Bracket ${sb.bracket}${sb.bracket === b.estimate ? " too" : ""}.`;
+  $("bWhy").innerHTML = `<b>${esc(b.range ? "Optimized or cEDH" : b.name)}.</b> ` + esc("Set by " + why.join(" and ") + "." + bench);
 }
+// Commander Spellbook's estimate, fetched through /api/bracket; null if it can't be had.
+async function spellbookBracket(cards) {
+  const commanders = [], main = new Map();
+  for (const c of cards) {
+    if (c.commander) commanders.push(c.name);
+    else main.set(c.name, (main.get(c.name) || 0) + 1);
+  }
+  try {
+    const res = await fetch("/api/bracket", {method: "POST", headers: {"content-type": "application/json"},
+      body: JSON.stringify({commanders, main: [...main]})});
+    return res.ok ? await res.json() : null;
+  } catch { return null; }
+}
+let scored = 0;               // counts scores, so a late answer for an earlier list is dropped
 
 /* ---------- scoring ---------- */
 function verdict(p) {
@@ -313,7 +331,11 @@ async function score({user = false} = {}) {
     $("verdict").textContent = won ? verdict(r.power) : `It never won in ${SETTINGS.trials.toLocaleString()} games. Is the list complete?`;
     view = won ? {power: r.power} : null;
     drawScale();
-    if (m.bracket) renderBracket(m.bracket);
+    if (m.bracket) {
+      const b = m.bracket, mine = ++scored;
+      renderBracket(b, null);
+      spellbookBracket(m.cards).then(sb => { if (sb && mine === scored) renderBracket(b, sb); });
+    }
     stale(false);
     const cmd = m.summary.commanders, n = m.summary.total;
     const gc = m.bracket && m.bracket.checks.find(c => c.label === "Game Changers"), nGc = parseInt(gc && gc.found) || 0;
