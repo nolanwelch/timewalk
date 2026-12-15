@@ -8,6 +8,8 @@
     "directory": "./web",
     "not_found_handling": "404-page"
   },
+  // Pull requests build a preview with `wrangler preview`, which needs this block.
+  "previews": {},
   "routes": [
     { "pattern": "timewalk.nwe.dev", "custom_domain": true }
   ]
