@@ -8,7 +8,7 @@ card *does*, and often rough about *how much* (X costs, conditional effects).
 Usage:
   git clone --depth 1 --filter=blob:none --sparse https://github.com/Card-Forge/forge
   git -C forge sparse-checkout set forge-gui/res/cardsfolder
-  python3 build_card_db.py forge/forge-gui/res/cardsfolder cards.json.gz
+  python3 build_card_db.py forge/forge-gui/res/cardsfolder cards.json.gz web/cards.json
 
 Forge (https://github.com/Card-Forge/forge) is GPL-3.0. This script reads its
 card scripts; the output file holds derived tags, not Forge's scripts.
@@ -81,6 +81,9 @@ def parse_file(path: str):
                     face["SVar"][n] = v
             elif key in ("Name", "ManaCost", "Types", "PT", "Oracle"):
                 face[key] = val
+            elif key == "Variant" and ":FlavorName:" in val:
+                # Universes Within names, e.g. Baldin, Century Herdmaster for E. Honda, Sumo Champion
+                face.setdefault("FlavorNames", []).append(val.split(":FlavorName:", 1)[1].strip())
     return face if "Name" in face else None
 
 
@@ -259,11 +262,27 @@ def tags_for(face) -> dict:
     return t
 
 
+def web_rows(db: dict) -> list:
+    """web/cards.json rows for sim.js: [name, "tag string"], and [flavor name, "", real name]."""
+    def fmt(tags):
+        out = []
+        for k in sorted(tags):
+            v = tags[k]
+            if k == "_legend":
+                continue
+            out.append(k if v is True else f"{k}={','.join(map(str, v))}" if isinstance(v, list) else f"{k}={v}")
+        return " ".join(out)
+    rows = []
+    for key, e in db.items():
+        rows.append([e["name"], fmt(e["tags"])] if key == e["name"].lower() else [e["alias"], "", e["name"]])
+    return sorted(rows)
+
+
 def main():
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
     src, out = sys.argv[1], sys.argv[2]
-    db = {}
+    db, flavor = {}, {}
     for root, _, files in os.walk(src):
         for fn in files:
             if not fn.endswith(".txt"):
@@ -279,9 +298,19 @@ def main():
             db[face["Name"].lower()] = {"name": face["Name"],
                                         "type": face.get("Types", ""),
                                         "tags": tags}
+            for f in face.get("FlavorNames", []):
+                flavor[f] = face["Name"].lower()
+    # A flavor name looks up its card's entry, unless a real card already has that name.
+    for f, key in sorted(flavor.items()):
+        if f.lower() not in db:
+            db[f.lower()] = {**db[key], "alias": f}
     with gzip.open(out, "wt", encoding="utf-8") as fh:
         json.dump(db, fh, separators=(",", ":"), sort_keys=True)
-    print(f"wrote {len(db)} cards to {out}")
+    print(f"wrote {len(db)} cards and flavor names to {out}")
+    if len(sys.argv) == 4:
+        with open(sys.argv[3], "w", encoding="utf-8") as fh:
+            fh.write("[\n" + ",\n".join(json.dumps(r, ensure_ascii=False) for r in web_rows(db)) + "\n]\n")
+        print(f"wrote {sys.argv[3]}")
 
 
 if __name__ == "__main__":

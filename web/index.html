@@ -154,7 +154,7 @@ function call(msg, onProgress) {
   });
 }
 function startWorker() {
-  worker = new Worker("sim.js?v=f16b66bbfb");
+  worker = new Worker("sim.js?v=493a45426e");
   worker.onmessage = e => {
     const m = e.data;
     if (m.type === "dbprogress") { $("status").textContent = `Loading card database… ${(m.got / 1048576).toFixed(1)} MB`; return; }

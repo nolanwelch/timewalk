@@ -16,7 +16,7 @@ Card tags come from Forge's rules scripts. They're good at *what* a card does an
 
 A combo counts when all its cards are in the list. If it needs a card to be the commander, it only counts when that card is. A combo that contains a smaller one already found is dropped. The simulator wins once a combo's cards are all on the battlefield or cast in one turn, so it ignores board states some combos also need. `--no-combos` turns the lookup off.
 
-The `Refresh combos` workflow runs every Monday and on demand. To refresh by hand: `python3 build_combo_db.py && python3 web/build.py`.
+The `Refresh combos and cards` workflow runs every Monday and on demand. To refresh by hand: `python3 build_combo_db.py && python3 web/build.py`.
 
 ## Tags
 
@@ -69,5 +69,5 @@ Bracket 4+ with $\Delta \ge 9$ shows as 4–5: competitive speed, with intent de
 ```
 git clone --depth 1 --filter=blob:none --sparse https://github.com/Card-Forge/forge
 git -C forge sparse-checkout set forge-gui/res/cardsfolder
-python3 build_card_db.py forge/forge-gui/res/cardsfolder cards.json.gz
+python3 build_card_db.py forge/forge-gui/res/cardsfolder cards.json.gz web/cards.json
 ```
