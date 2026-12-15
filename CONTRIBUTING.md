@@ -71,10 +71,10 @@ allow.
 
 ## The site
 
-`web/` is a static site, deployed to Cloudflare on every push to `main`, with a preview build for
-each PR.
+`web/` is a static site, deployed to Cloudflare by the Deploy workflow on every push to `main`,
+with a Preview on workers.dev for each PR.
 
-- **Edit `web/index.template.html`, then run `python3 web/build.py`** and commit both. Never edit
+- **Edit `web/index.template.html`, then run `mise run build`** and commit both. Never edit
   `web/index.html` by hand; CI rebuilds it and fails on any difference.
 - **Keep the page short.** A new control or section needs a strong reason, and replaces something
   where it can.
@@ -92,17 +92,15 @@ each PR.
 
 ## Checks
 
-CI runs these on every push and PR; run them before you push:
+CI runs this on every PR and push to `main`; run it before you push:
 
 ```
-python3 web/build.py && git diff --exit-code web/index.html
-PYTHONHASHSEED=1 python3 goldfish.py decks/*.txt --trials 300 > a.txt
-PYTHONHASHSEED=2 python3 goldfish.py decks/*.txt --trials 300 > b.txt
-diff a.txt b.txt
-node tests/sim_smoke.js
+mise run test
 ```
 
-Python 3 and Node are all you need. `goldfish.py` uses only the standard library; keep it that way.
+[mise](https://mise.jdx.dev) installs the pinned Python and Node from `mise.toml`, and runs its
+tasks: `build`, `test`, `dev` (the site and Worker locally), `preview` and `deploy`.
+`goldfish.py` uses only the standard library; keep it that way.
 
 ## Comments
 

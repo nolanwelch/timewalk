@@ -1,5 +1,5 @@
-// Cloudflare Worker for Timewalk. Deployed by Cloudflare's Git integration on every
-// push to main; serves the files in web/, and runs worker/index.mjs for /api/*.
+// Cloudflare Worker for Timewalk. Deployed by the Deploy workflow on every push to main;
+// serves the files in web/, and runs worker/index.mjs for /api/*.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "timewalk",
@@ -20,7 +20,7 @@
   // Preview URL on workers.dev, so its Worker can be tried before merge.
   "workers_dev": false,
   "preview_urls": true,
-  // Pull requests build a preview with `wrangler preview`, which needs this block. Previews
+  // Pull requests upload a Preview with `wrangler preview`, which needs this block. Previews
   // inherit no bindings, so they get no LISTS and can't read or write real share links.
   "previews": {},
   "routes": [

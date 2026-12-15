@@ -1,6 +1,6 @@
 # Refresh web/combos.json from Commander Spellbook's bulk export and the card database
 # from Forge's card scripts every week, rebuild the page, and commit the result.
-# Cloudflare redeploys the site on the push.
+# Then it starts the Deploy workflow, since a push made with GITHUB_TOKEN starts none.
 name: Refresh combos and cards
 
 on:
@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: refresh-combos
@@ -20,9 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: jdx/mise-action@v5
         with:
-          python-version: "3.12"
+          version: 2026.12.9
       - name: Download combos
         run: python3 build_combo_db.py
       - name: Rebuild the card database from Forge
@@ -44,3 +45,6 @@ jobs:
           git add web/combos.json web/cards.json cards.json.gz web/index.html worker/assets.json
           git commit -m "Refresh combos from Commander Spellbook and cards from Forge"
           git push
+          gh workflow run deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
