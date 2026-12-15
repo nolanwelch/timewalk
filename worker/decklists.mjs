@@ -40,11 +40,14 @@ export function moxfield(j) {
 }
 
 // Archidekt: cards = [{quantity, categories: [name], card: {oracleCard: {name}}}]. A card
-// in any category marked includedInDeck: false (Sideboard, Maybeboard and the like) is
-// left out; the commander sits in the "Commander" category, or whichever is isPremier.
+// in any category marked includedInDeck: false, or named Sideboard or Maybeboard in any
+// case (Archidekt can mark those as included), is left out; the commander sits in the
+// "Commander" category, or whichever is isPremier.
+const SIDE = /^(side|maybe)\s*board$/i;
 export function archidekt(j) {
   const cats = j.categories || [];
-  const out = new Set(cats.filter(c => c.includedInDeck === false).map(c => c.name));
+  const out = new Set(cats.filter(c => c.includedInDeck === false || SIDE.test(c.name)).map(c => c.name));
+  for (const e of j.cards || []) for (const x of e.categories || []) if (SIDE.test(x)) out.add(x);
   const premier = new Set(cats.filter(c => c.isPremier).map(c => c.name).concat("Commander"));
   const cmd = [], main = [];
   for (const e of j.cards || []) {
