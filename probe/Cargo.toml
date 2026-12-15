@@ -1,12 +1,9 @@
 [package]
-name = "timewalk-engine"
+name = "timewalk-probe"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 publish = false
-
-[lib]
-crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 mtg-engine = { git = "https://github.com/smallchao/SA-engine", rev = "f705f406aeff04ed08277618412f5d5f1769ffab" }
@@ -16,4 +13,4 @@ serde_json = "1"
 opt-level = 3
 lto = true
 codegen-units = 1
-panic = "abort"
+
