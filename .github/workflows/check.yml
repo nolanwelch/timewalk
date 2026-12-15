@@ -1,5 +1,5 @@
 # On every push and pull request: the built page matches its template, and both
-# simulators still run and agree on the bundled decks.
+# simulators still run and agree on the bundled decks, and deck links still import.
 name: Check
 
 on:
@@ -25,3 +25,5 @@ jobs:
         run: python3 goldfish.py decks/*.txt --trials 300
       - name: JavaScript simulator
         run: node tests/sim_smoke.js
+      - name: Deck link import
+        run: node tests/import_smoke.mjs

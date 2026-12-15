@@ -1,12 +1,15 @@
-// Cloudflare Workers static-assets site for Timewalk. Deployed by Cloudflare's
-// Git integration on every push to main; serves the files in web/.
+// Cloudflare Worker for Timewalk. Deployed by Cloudflare's Git integration on every
+// push to main; serves the files in web/, and runs worker/index.mjs for /api/*.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "timewalk",
+  "main": "worker/index.mjs",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./web",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
   },
   // Pull requests build a preview with `wrangler preview`, which needs this block.
   "previews": {},

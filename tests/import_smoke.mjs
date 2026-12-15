@@ -1,0 +1,43 @@
+// Checks worker/decklists.mjs: which links it accepts, and that the lists it builds
+// from Moxfield and EDHRec JSON parse cleanly in web/sim.js. Run: node tests/import_smoke.mjs
+import assert from "node:assert";
+import fs from "node:fs";
+import {createRequire} from "node:module";
+import {match} from "../worker/decklists.mjs";
+
+const api = u => (match(u) || {}).api;
+assert.strictEqual(api("https://moxfield.com/decks/A-EkKB5VfUWfzrV3KXT9rQ"), "https://api2.moxfield.com/v3/decks/all/A-EkKB5VfUWfzrV3KXT9rQ");
+assert.strictEqual(api("https://www.moxfield.com/decks/A-EkKB5VfUWfzrV3KXT9rQ/primer?x=1"), undefined);
+assert.strictEqual(api("https://www.moxfield.com/decks/A-EkKB5VfUWfzrV3KXT9rQ/"), "https://api2.moxfield.com/v3/decks/all/A-EkKB5VfUWfzrV3KXT9rQ");
+assert.strictEqual(api("https://edhrec.com/deckpreview/vjA5QqbrVAZhuJqpPXzI4w"), "https://edhrec.com/api/deckpreview/vjA5QqbrVAZhuJqpPXzI4w");
+assert.strictEqual(api("https://edhrec.com/commanders/atraxa-praetors-voice/average-deck"), "https://json.edhrec.com/pages/average-decks/atraxa-praetors-voice.json");
+assert.strictEqual(api("https://edhrec.com/commanders/atraxa-praetors-voice/budget/average-deck"), "https://json.edhrec.com/pages/average-decks/atraxa-praetors-voice/budget.json");
+assert.strictEqual(api("https://edhrec.com/average-decks/atraxa-praetors-voice/budget"), "https://json.edhrec.com/pages/average-decks/atraxa-praetors-voice/budget.json");
+assert.strictEqual(api("https://edhrec.com/commanders/atraxa-praetors-voice"), "https://json.edhrec.com/pages/average-decks/atraxa-praetors-voice.json");
+for (const bad of ["https://archidekt.com/decks/1", "https://moxfield.com.evil.example/decks/abcdefgh", "https://edhrec.com/commanders/../../x/average-deck", "moxfield.com/decks/abcdefgh", ""])
+  assert.strictEqual(match(bad), null, bad);
+
+// Fixtures in the shape each site returns, trimmed to the fields that are read.
+const cards = ["Sol Ring", "Arcane Signet", "Command Tower", "Swords to Plowshares", "Counterspell", "Cultivate"];
+const mox = {name: "Test", boards: {
+  commanders: {cards: {a: {quantity: 1, card: {name: "Atraxa, Praetors' Voice"}}}},
+  mainboard: {cards: Object.fromEntries([...cards.map((n, i) => [i, {quantity: 1, card: {name: n}}]), ["f", {quantity: 30, card: {name: "Forest"}}]])},
+  sideboard: {cards: {s: {quantity: 1, card: {name: "Island"}}}}}};
+const edh = {header: "Average Deck", deck: {commander_v2: [["Atraxa, Praetors' Voice", 1]],
+  cards: {Artifact: [["Sol Ring", 1], ["Arcane Signet", 1]], Land: [["Command Tower", 1], ["Forest", 30]],
+          Instant: [["Swords to Plowshares", 1], ["Counterspell", 1]], Sorcery: [["Cultivate", 1]]}}};
+
+const require = createRequire(import.meta.url);
+const sim = require("../web/sim.js");
+const db = new Map(JSON.parse(fs.readFileSync(new URL("../web/cards.json", import.meta.url))).map(r => [r[0].toLowerCase(), r]));
+for (const [label, read, json] of [["moxfield", match("https://moxfield.com/decks/abcdefgh").read, mox],
+                                   ["edhrec", match("https://edhrec.com/deckpreview/abcdefgh").read, edh]]) {
+  const p = sim.loadCards("# From a link\n" + read(json).text, db, {combos: []});
+  assert.deepStrictEqual(p.unknown, [], label);
+  assert.deepStrictEqual(p.errors, [], label);
+  assert.strictEqual(p.cards.length, 37, label);
+  assert.deepStrictEqual(p.cards.filter(c => c.commander).map(c => c.name), ["Atraxa, Praetors' Voice"], label);
+}
+assert.throws(() => match("https://moxfield.com/decks/abcdefgh").read({boards: {}}));
+assert.throws(() => match("https://edhrec.com/deckpreview/abcdefgh").read({}));
+console.log("import ok");
