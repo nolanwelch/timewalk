@@ -11,6 +11,10 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/api/*"]
   },
+  // Shared decklists. With no id here, wrangler creates the namespace on the first deploy.
+  "kv_namespaces": [
+    { "binding": "LISTS" }
+  ],
   // Pull requests build a preview with `wrangler preview`, which needs this block.
   "previews": {},
   "routes": [
