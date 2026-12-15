@@ -202,6 +202,7 @@ function editDistance(a, b, max) {
   return prev[b.length];
 }
 function suggest(db, name) {
+  if (db.suggest) { const s = db.suggest[name.toLowerCase()]; return s ? ` (did you mean ${s}?)` : ""; }
   const q = norm(name), max = Math.min(3, Math.max(1, Math.floor(q.length / 4)));
   let best = null, bestD = max + 1;
   for (const [k, v] of db) {
@@ -746,7 +747,7 @@ function usualCombo(res, r) {
 }
 
 /* ---------------- worker protocol ---------------- */
-let DB = null, BRACKETS = null, COMBOS = null;
+let BRACKETS = null;
 // The page sends {type: "init", assets: {file: {v, sha256}}}. Each data file is loaded as
 // <file>?v=<v>, which is cached for good, and checked against its hash; a copy that doesn't match
 // (a server still on the old version answered during a deploy) is fetched again past the cache.
@@ -774,21 +775,35 @@ async function getVerified(name, label, onChunk) {
   throw new Error(`the ${label} didn't match this version of the page. Reload to try again`);
 }
 const json = buf => JSON.parse(new TextDecoder().decode(buf));
-async function loadDb(post) {
-  if (DB) return DB;
-  const db = new Map(json(await getVerified("cards.json", "card database", (got, total) => post({ type: "dbprogress", got, total }))).map(r => [r[0].toLowerCase(), r]));
-  BRACKETS = json(await getVerified("brackets.json", "bracket data"));
-  try { COMBOS = json(await getVerified("combos.json", "combo data")); } catch { COMBOS = null; }   // scoring still works without it
-  DB = db;                          // only once everything loaded, so a failed download is retried
-  post({ type: "dbready", count: DB.size });
-  return DB;
+// The lowercased names lookup() would try for a list: its first pass, against a map that records keys.
+function keysOf(text) {
+  const keys = new Set(), rec = new Map();
+  rec.get = k => { keys.add(k); return undefined; };
+  rec.suggest = {};
+  loadCards(text, rec, null);
+  return [...keys];
+}
+/* The card rows and combos for some lists, from the Worker's /api/cards: a Map like the full
+ * database, with only those rows, its "did you mean" answers, and the combos among those cards. */
+async function lookupData(texts) {
+  if (!BRACKETS) BRACKETS = json(await getVerified("brackets.json", "bracket data"));
+  const keys = [...new Set(texts.flatMap(keysOf))];
+  const res = await fetch("/api/cards", { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ keys }) });
+  if (!res.ok) throw new Error(`couldn't look up the cards (${res.status === 400 ? await res.text() : `HTTP ${res.status}`})`);
+  const out = await res.json();
+  const db = new Map(out.rows);
+  db.suggest = out.suggest;
+  return { db, cdb: out.combos };
 }
 
 const refCache = new Map();
 async function handle(msg, post) {
-  const db = await loadDb(post);
   if (msg.type === "parse" || msg.type === "score" || msg.type === "game") {
-    const parsed = loadCards(msg.text, db, COMBOS);
+    const key = JSON.stringify(msg.settings || null);
+    const needRef = msg.type === "score" && !refCache.has(key);
+    const { db, cdb } = await lookupData(needRef ? [msg.text, msg.refText] : [msg.text]);
+    const parsed = loadCards(msg.text, db, cdb);
     if (!parsed.unknown.length && !parsed.errors.length && parsed.cards.length &&
         parsed.cards.filter(c => !c.commander).length < MIN_LIBRARY)
       parsed.errors.push(`The list has only ${parsed.cards.length} card${parsed.cards.length === 1 ? "" : "s"}, too few to play a game. Paste the whole deck.`);
@@ -809,12 +824,11 @@ async function handle(msg, post) {
       return;
     }
     const s = msg.settings;
-    const key = JSON.stringify(s);
     let steps = 0;
     const of = refCache.has(key) ? 4 : 8;
     const tick = () => post({ type: "progress", id: msg.id, done: ++steps, of });
     if (!refCache.has(key)) {
-      const ref = buildDeck(loadCards(msg.refText, db, COMBOS).cards);
+      const ref = buildDeck(loadCards(msg.refText, db, cdb).cards);
       refCache.set(key, measure(ref, ref, s, null, tick));
       refCache.get(key).deck = ref;
     }
@@ -837,5 +851,5 @@ if (typeof self !== "undefined" && typeof module === "undefined") {
   };
 }
 if (typeof module !== "undefined") {
-  module.exports = { loadCards, buildDeck, measure, tStar, Game, rngFrom, disruption, summarize, estimateBracket };
+  module.exports = { keysOf, loadCards, buildDeck, measure, tStar, Game, rngFrom, disruption, summarize, estimateBracket };
 }

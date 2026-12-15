@@ -11,7 +11,7 @@ description = "Write web/index.html and worker/assets.json from the template and
 run = "python3 web/build.py"
 
 [tasks.test]
-description = "Check the built page is current, both simulators, and deck-link import"
+description = "Check the built page is current, both simulators, card lookup, and deck-link import"
 depends = ["install"]
 run = [
   "python3 web/build.py",
@@ -20,6 +20,7 @@ run = [
   "PYTHONHASHSEED=2 python3 goldfish.py decks/*.txt --trials 300 > \"${TMPDIR:-/tmp}/goldfish-2.txt\"",
   "diff \"${TMPDIR:-/tmp}/goldfish-1.txt\" \"${TMPDIR:-/tmp}/goldfish-2.txt\"",
   "node tests/sim_smoke.js",
+  "node tests/lookup_smoke.mjs",
   "node tests/import_smoke.mjs",
 ]
 

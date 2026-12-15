@@ -9,7 +9,7 @@
     "directory": "./web",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/sim.js", "/cards.json", "/brackets.json", "/combos.json"]
+    "run_worker_first": ["/api/*", "/sim.js", "/brackets.json"]
   },
   // Shared decklists. The id is pinned: without it, wrangler provisions a namespace itself and a
   // deploy that changed this file bound a new, empty one, which broke every earlier link.
