@@ -1,0 +1,35 @@
+# On every pull request: its title and each of its commits follow Conventional Commits, and each
+# commit message is one line (CONTRIBUTING.md, "Commit messages").
+name: Conventional Commits
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+jobs:
+  messages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Title and commit subjects
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          pattern='^(feat|fix|docs|test|refactor|perf|style|ci|build|chore)(\([a-z0-9-]+\))?!?: [^A-Z].*[^.]$'
+          bad=$({ echo "$TITLE"; git log --no-merges --format=%s "$BASE..$HEAD"; } | grep -vE "$pattern" || true)
+          if [ -n "$bad" ]; then
+            echo "Not Conventional Commits (see CONTRIBUTING.md):"
+            echo "$bad"
+            exit 1
+          fi
+          for c in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            if [ -n "$(git log -1 --format=%b "$c")" ]; then
+              echo "Commit messages are one line, with no body or trailers (see CONTRIBUTING.md):"
+              git log -1 --format=%h%n%B "$c"
+              exit 1
+            fi
+          done
