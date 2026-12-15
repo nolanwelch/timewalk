@@ -4,10 +4,21 @@ The rules for every change to this repository, by people and agents alike.
 
 ## Commit messages
 
-One line in the imperative, as concise as possible, like the existing history:
+Every commit message is a single line following
+[Conventional Commits](https://www.conventionalcommits.org/), in the imperative and as concise as
+possible:
 
-- `Count infinite-mana combos as wins`
-- `Fix the score's Δ rendering at caption size`
+- `feat(sim): count infinite-mana combos as wins`
+- `fix(web): render the score's Δ at caption size`
+- `chore(data): refresh cards from Forge`
+
+The type is one of `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `style`, `ci`, `build` or
+`chore`. The scope is optional and names the part touched, such as `sim`, `web`, `worker` or
+`data`. The description starts lowercase and has no closing period. A pull request's title follows
+the same rule, with the type of its kind below; CI checks the title and every commit in the PR.
+
+No signature, `Co-Authored-By` or other trailer, and no attribution line ("Generated with ...")
+in commits or PRs: the person who made the change gets the credit.
 
 ## Pull requests: "convince me that this is correct"
 
@@ -31,11 +42,11 @@ Before you open a PR, check:
 3. Is there a paragraph you could delete without losing anything the outputs already show?
    Delete it.
 
-| Kind | It shows | It doesn't |
-| --- | --- | --- |
-| Docs | the README or `docs/reference.md` diff, and the output it describes | change the model or the page |
-| Feature | the score table before and after, and a test or game log for each behavior claimed | redesign the score: a change to $T^{\ast}$, $\Delta$ or the table goes in its own PR first |
-| Fix | the smallest decklist or input that fails on `main`, the root cause in one line, and the same check passing | refactor, or change scores beyond the fix |
+| Kind | Title | It shows | It doesn't |
+| --- | --- | --- | --- |
+| Docs | `docs: ...` | the README or `docs/reference.md` diff, and the output it describes | change the model or the page |
+| Feature | `feat: ...` | the score table before and after, and a test or game log for each behavior claimed | redesign the score: a change to $T^{\ast}$, $\Delta$ or the table goes in its own PR first |
+| Fix | `fix: ...` | the smallest decklist or input that fails on `main`, the root cause in one line, and the same check passing | refactor, or change scores beyond the fix |
 
 ## The model
 
