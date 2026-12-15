@@ -1,0 +1,50 @@
+# Plays each card in the bundled decks under SA-engine, a real rules engine, and compares what
+# it did with the tags goldfish.py reads from cards.json. Known disagreements are listed in
+# probe/baseline.txt; a new one fails the check.
+name: Probe
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 7 * * 1"
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            probe/target
+          key: probe-${{ hashFiles('probe/Cargo.lock') }}
+      - name: SA-engine card scripts, at the revision probe/Cargo.toml pins
+        run: |
+          rev=$(grep -o 'rev = "[0-9a-f]*"' probe/Cargo.toml | cut -d'"' -f2)
+          git init -q sa && cd sa
+          git remote add origin https://github.com/smallchao/SA-engine
+          git sparse-checkout set cards
+          git fetch -q --depth 1 origin "$rev" && git checkout -q FETCH_HEAD
+      - name: Build the probe
+        run: cargo build --release --manifest-path probe/Cargo.toml
+      - name: Compare with probe/baseline.txt
+        run: |
+          probe/target/release/probe sa/cards/cardsfolder web/cards.json decks/*.txt candidates/*.txt > probe.txt
+          {
+            echo "## Cards where SA-engine and goldfish.py disagree"
+            echo
+            echo "card | tag | goldfish.py | engine"
+            echo "---|---|---|---"
+            cat probe.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+          new=$(comm -13 <(sort probe/baseline.txt) <(sort probe.txt))
+          gone=$(comm -23 <(sort probe/baseline.txt) <(sort probe.txt))
+          if [ -n "$gone" ]; then printf 'No longer disagree (remove from probe/baseline.txt):\n%s\n' "$gone"; fi
+          if [ -n "$new" ]; then
+            printf 'New disagreements. Fix the reading, or add the line to probe/baseline.txt if the engine is wrong:\n%s\n' "$new"
+            exit 1
+          fi
