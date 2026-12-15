@@ -84,6 +84,8 @@ export default {
       try { return await bracket(request, ctx); }
       catch (e) { return reply(502, "Couldn't reach Commander Spellbook."); }
     }
+    // Previews have no LISTS binding (see wrangler.jsonc), so sharing is off there.
+    if (path.startsWith("/api/share") && !env.LISTS) return reply(503, "Share links are off in previews.");
     if (path === "/api/share") {
       if (request.method !== "POST") return reply(405, "POST only.", {allow: "POST"});
       return share(request, env);
