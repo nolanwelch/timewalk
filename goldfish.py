@@ -257,6 +257,8 @@ def load_cards(path: str):
                 continue
             if section.startswith(SKIP_SECTIONS):
                 continue
+            if line.startswith("//"):       # other "// Creatures"-style category headers
+                continue
             m = re.match(r"^(\d+)x?\s+(.+)$", line)
             count, rest = (int(m[1]), m[2]) if m else (1, line)
             name, _, tags = rest.partition("|")
@@ -372,6 +374,8 @@ def parse_deck(path: str) -> Deck:
     cards = load_cards(path)
     commanders = [c for c in cards if c.commander]
     library = [c for c in cards if not c.commander]
+    if len(library) < 8:                # an opening hand plus one draw
+        sys.exit(f"{path} has only {len(cards)} card{'' if len(cards) == 1 else 's'}, too few to play a game")
     if len(cards) != 100:
         print(f"warning: {path} has {len(cards)} cards (expected 100)",
               file=sys.stderr)

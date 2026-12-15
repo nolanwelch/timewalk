@@ -46,6 +46,7 @@ Decklists are Moxfield, Archidekt or MTGO exports. Card effects come from the sc
 
 - `web/` is the static site, deployed to Cloudflare on every push to `main`. Edit `web/index.template.html`, then run `python3 web/build.py`.
 - `web/sim.js` is a JavaScript port of `goldfish.py`; change both together.
+- `tests/sim_smoke.js` checks the JavaScript simulator; CI runs it with `goldfish.py` on every push.
 - `build_card_db.py` rebuilds the card database from Forge, and `build_combo_db.py` the combo snapshot.
 
 GPL-3.0. Card data is derived from Forge (GPL-3.0); combo data is from Commander Spellbook.

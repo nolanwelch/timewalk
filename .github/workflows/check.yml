@@ -1,0 +1,27 @@
+# On every push and pull request: the built page matches its template, and both
+# simulators still run and agree on the bundled decks.
+name: Check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: web/index.html is built from the current template and data
+        run: |
+          python3 web/build.py
+          git diff --exit-code web/index.html || { echo "Run python3 web/build.py and commit web/index.html."; exit 1; }
+      - name: Python simulator
+        run: python3 goldfish.py decks/*.txt --trials 300
+      - name: JavaScript simulator
+        run: node tests/sim_smoke.js

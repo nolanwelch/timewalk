@@ -5,6 +5,7 @@
 "use strict";
 
 const TOTAL_LIFE = 120, MAX_ROUNDS = 20, MAX_EXTRA = 4;
+const MIN_LIBRARY = 8;   // an opening hand plus one draw
 
 const INT_FIELDS = ["cost", "power", "mana", "ritual", "draw", "draw_per_turn", "drain",
   "drain_per_turn", "ramp_lands", "land_to_hand", "anthem"];
@@ -102,6 +103,7 @@ function loadCards(text, db, cdb) {
     m = line.match(SECTION_RE);
     if (m) { section = m[1].toLowerCase(); return; }
     if (SKIP.some(s => section.startsWith(s))) return;
+    if (line.startsWith("//")) return;  // other "// Creatures"-style category headers
     m = line.match(/^(\d+)x?\s+(.+)$/i);
     const count = m ? parseInt(m[1], 10) : 1, rest = m ? m[2] : line;
     const bar = rest.indexOf("|");
@@ -732,6 +734,7 @@ const VERSION = typeof self !== "undefined" && self.location ? self.location.sea
 async function loadDb(post) {
   if (DB) return DB;
   const res = await fetch("cards.json" + VERSION);
+  if (!res.ok) throw new Error(`couldn't download the card database (HTTP ${res.status})`);
   const total = +res.headers.get("Content-Length") || 0;
   const reader = res.body.getReader();
   const chunks = []; let got = 0;
@@ -742,9 +745,12 @@ async function loadDb(post) {
     post({ type: "dbprogress", got, total });
   }
   const text = new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
-  DB = new Map(JSON.parse(text).map(r => [r[0].toLowerCase(), r]));
-  BRACKETS = await (await fetch("brackets.json" + VERSION)).json();
+  const db = new Map(JSON.parse(text).map(r => [r[0].toLowerCase(), r]));
+  const br = await fetch("brackets.json" + VERSION);
+  if (!br.ok) throw new Error(`couldn't download the bracket data (HTTP ${br.status})`);
+  BRACKETS = await br.json();
   try { COMBOS = await (await fetch("combos.json" + VERSION)).json(); } catch { COMBOS = null; }   // scoring still works without it
+  DB = db;                          // only once everything loaded, so a failed download is retried
   post({ type: "dbready", count: DB.size });
   return DB;
 }
@@ -754,6 +760,9 @@ async function handle(msg, post) {
   const db = await loadDb(post);
   if (msg.type === "parse" || msg.type === "score" || msg.type === "game") {
     const parsed = loadCards(msg.text, db, COMBOS);
+    if (!parsed.unknown.length && !parsed.errors.length && parsed.cards.length &&
+        parsed.cards.filter(c => !c.commander).length < MIN_LIBRARY)
+      parsed.errors.push(`The list has only ${parsed.cards.length} card${parsed.cards.length === 1 ? "" : "s"}, too few to play a game. Paste the whole deck.`);
     const view = parsed.cards.map(c => ({ name: c.name, tags: tagString(c), land: c.land,
       commander: c.commander, override: c.override,
       modeled: SIMULATED.some(k => (k === "combo" ? c.combo.length : c[k])) || (c.creature && c.power >= 3) || c.land }));
