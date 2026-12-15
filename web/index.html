@@ -6,8 +6,6 @@
 <title>Timewalk</title>
 <meta name="claude:search" content="A Commander (EDH) deck power calculator. Paste a decklist and it simulates thousands of games to score the deck's Δ (delta), the number of turns sooner it wins than a standard reference deck of average strength, shown on a power ruler with landmark decks. It also estimates the deck's official Commander bracket and names the checks that set it. Similar to a power level or bracket calculator.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 30 29H2Z' fill='%231d3a9e'/%3E%3Cpath d='M16 13 23 25H9Z' fill='%23fbfcfd'/%3E%3C/svg%3E">
-<link rel="preload" href="fonts/extra-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/sans-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 
 /* Fira Sans in three widths: normal for text, condensed for labels, extra condensed for the title and score. */
@@ -260,6 +258,8 @@ function verdict(p) {
 // A lone Moxfield, Archidekt or EDHRec link is swapped for its list, fetched through /api/deck.
 const LINK = /^https?:\/\/\S+$/i;
 async function importLink(url) {
+  const own = ownShareId(url);       // a Timewalk link loads its saved list
+  if (own) return loadShared(own);
   $("status").textContent = "Fetching the deck…";
   let res;
   try { res = await fetch("/api/deck?url=" + encodeURIComponent(url)); }
@@ -345,20 +345,26 @@ $("share").addEventListener("click", async () => {
     catch (err) { $("status").textContent = "Couldn't save the list: " + (err.message || "no connection") + "."; }
   }
 });
-// Opening a shared link loads its list in place of the saved draft, then drops the ID so edits aren't mistaken for the shared list.
-async function openShared() {
-  const m = SHARE_ID.exec(location.hash);
-  if (!m) return false;
-  history.replaceState(null, "", location.pathname + location.search);
+function ownShareId(url) {
+  try { const u = new URL(url); return u.origin === location.origin && (SHARE_ID.exec(u.hash) || [])[1]; } catch { return null; }
+}
+async function loadShared(id) {
   $("status").textContent = "Loading the shared list…";
   let res;
-  try { res = await fetch("/api/share/" + m[1]); } catch { $("status").textContent = "Couldn't reach the server to load that link. Reload to try again."; return null; }
+  try { res = await fetch("/api/share/" + id); } catch { $("status").textContent = "Couldn't reach the server to load that link. Try again."; return null; }
   if (!res.ok) { $("status").textContent = res.status === 404 ? "That link doesn't match a saved list. Check that it was copied whole." : await res.text(); return null; }
   const text = await res.text();
   $("deck").value = text;
   store.set("draft", {text});
   syncExample();
   return true;
+}
+// Opening a shared link loads its list in place of the saved draft, then drops the ID so edits aren't mistaken for the shared list.
+async function openShared() {
+  const m = SHARE_ID.exec(location.hash);
+  if (!m) return false;
+  history.replaceState(null, "", location.pathname + location.search);
+  return loadShared(m[1]);
 }
 addEventListener("hashchange", async () => { if (await openShared()) score({user: true}); });
 
