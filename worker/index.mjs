@@ -16,6 +16,7 @@ async function deck(request, ctx) {
   if (!res) {
     const up = await fetch(src.api, {headers: {"user-agent": UA, accept: "application/json"}});
     if (up.status === 404) return reply(404, "That deck wasn't found. Is it public?");
+    if (up.status === 403 && src.api.includes("moxfield")) return reply(502, "Moxfield turned the request away. Export the list from Moxfield and paste it instead.");
     if (!up.ok) return reply(502, `The site answered ${up.status}. Try again, or paste the exported list.`);
     let out;
     try { out = src.read(await up.json()); }
