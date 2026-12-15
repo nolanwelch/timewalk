@@ -265,7 +265,7 @@ class Game {
     this.hand = []; this.library = []; this.bf = []; this.gy = [];
     this.damage = 0; this.events = []; this.armed = 0; this.round = 0; this.pool = 0;
     this.landPlayed = false; this.extra = 0; this.bonus = 0; this.allHaste = false;
-    this.won = false; this.lost = false; this.logging = log; this.lines = [];
+    this.won = false; this.lost = false; this.winBy = null; this.logging = log; this.lines = [];
   }
   log(msg) { if (this.logging) this.lines.push([this.round, msg]); }
   draw(n) {
@@ -467,7 +467,7 @@ class Game {
     const onBf = this.bfNames();
     for (const [cname, pieces] of Object.entries(this.combos)) {
       const missing = pieces.filter(n => !onBf.has(n));
-      if (!missing.length) { this.log(`combo assembled (${pieces.join(" + ")})`); this.won = true; return true; }
+      if (!missing.length) { this.log(`combo assembled (${pieces.join(" + ")})`); this.won = true; this.winBy = pieces; return true; }
       const handCards = [];
       let ok = true;
       for (const n of missing) {
@@ -482,7 +482,7 @@ class Game {
       if (this.pool < need) continue;
       let all = true;
       for (const c of handCards) if (!this.cast(c)) { all = false; break; }
-      if (all) { this.log(`combo resolves (${pieces.join(" + ")})`); this.won = true; return true; }
+      if (all) { this.log(`combo resolves (${pieces.join(" + ")})`); this.won = true; this.winBy = pieces; return true; }
       return false;
     }
     return false;
@@ -619,12 +619,12 @@ function tStar(ts, base) {
 }
 function simulate(deck, trials, seed, disFor) {
   const rnd = rngFrom(seed);
-  const ts = [], evs = [];
+  const ts = [], evs = [], by = [];
   for (let i = 0; i < trials; i++) {
     const g = new Game(deck, rnd, disFor(i));
-    ts.push(g.play()); evs.push(g.events);
+    ts.push(g.play()); evs.push(g.events); by.push(g.winBy);
   }
-  return { ts, evs };
+  return { ts, evs, by };
 }
 
 /* Score one deck: goldfish, disrupted, and its interference on the reference deck. */
@@ -639,7 +639,7 @@ function measure(deck, ref, s, refAlone, progress) {
   const hit = simulate(ref, s.trials, s.seed + 2, i => disruption(null, gold.evs[i]));
   progress && progress();
   return {
-    gold: gold.ts, dis: dis.ts, tGold: tStar(gold.ts, s.base), tDis: tStar(dis.ts, s.base),
+    gold: gold.ts, dis: dis.ts, disBy: dis.by, tGold: tStar(gold.ts, s.base), tDis: tStar(dis.ts, s.base),
     interf: tStar(hit.ts, s.base) - refAlone, refAlone,
   };
 }
@@ -717,15 +717,32 @@ function estimateBracket(cards, deck, res, B) {
   const p6 = before(6), p4 = before(4), p8 = before(8);
   const speed = p4 > 0.25 ? 5 : p6 > 0.25 ? 4 : p8 > 0.25 ? 3 : 2;
   const pct = x => `${Math.round(100 * x)}%`;
+  const by = speed > 2 ? usualCombo(res, {5: 4, 4: 6, 3: 8}[speed]) : null;
   add("Speed vs the table", `wins before turn 8 in ${pct(p8)} of games, before turn 6 in ${pct(p6)}, before turn 4 in ${pct(p4)}`,
     speed, speed === 2 ? "games usually last 8+ turns, as Bracket 2 expects" :
     speed === 3 ? "often wins before turn 8: Bracket 3 expects 6+ turns" :
     speed === 4 ? "often wins before turn 6: Bracket 4 expects 4+ turns" : "often wins before turn 4: competitive speed");
+  if (by) checks[checks.length - 1].by = by;
   let est = Math.max(2, ...checks.map(c => c.implies));
   let range = null;
   if (est >= 4 && (res.power >= 9 || speed === 5)) { est = 4; range = "4–5"; }
   else if (est === 5) est = 4;
   return { estimate: est, range, name: B.names[String(est)], checks };
+}
+
+/* The combo that won at least half of the games won before round r, if one did. */
+function usualCombo(res, r) {
+  const counts = new Map();
+  let early = 0;
+  res.dis.forEach((t, i) => {
+    if (t >= r) return;
+    early++;
+    const by = res.disBy[i];
+    if (by) counts.set(by, (counts.get(by) || 0) + 1);
+  });
+  let top = null, n = 0;
+  for (const [pieces, k] of counts) if (k > n) { top = pieces; n = k; }
+  return top && 2 * n >= early ? top : null;
 }
 
 /* ---------------- worker protocol ---------------- */
