@@ -1,5 +1,6 @@
 // Timewalk's Worker: serves web/ as static assets, plus /api/deck, which fetches a
-// Moxfield or EDHRec decklist for the page (neither site allows cross-origin reads).
+// Moxfield or EDHRec decklist for the page (neither site allows cross-origin reads),
+// and /api/share, which saves a list in KV so it can be shared by a short link.
 import {match} from "./decklists.mjs";
 
 const UA = "Timewalk/1.0 (+https://timewalk.nwe.dev)";
@@ -25,6 +26,24 @@ async function deck(request, ctx) {
   return res;
 }
 
+// Shared lists live in KV under the first 8 base64url characters of their SHA-256, so the
+// same list always gets the same link and nothing is ever overwritten.
+const MAX_LIST = 32768;
+async function share(request, env) {
+  const text = await request.text();
+  if (!text.trim()) return reply(400, "The list is empty.");
+  if (text.length > MAX_LIST) return reply(413, "That list is too long to share.");
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  const id = btoa(String.fromCharCode(...hash.slice(0, 6))).replace(/\+/g, "-").replace(/\//g, "_");
+  if ((await env.LISTS.get(id)) === null) await env.LISTS.put(id, text);
+  return reply(200, id);
+}
+async function shared(id, env) {
+  const text = await env.LISTS.get(id);
+  if (text === null) return reply(404, "No list has that ID.");
+  return reply(200, text, {"cache-control": "public, max-age=31536000, immutable"});
+}
+
 export default {
   async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
@@ -33,6 +52,12 @@ export default {
       try { return await deck(request, ctx); }
       catch (e) { return reply(502, "Couldn't reach that site. Try again, or paste the exported list."); }
     }
+    if (path === "/api/share") {
+      if (request.method !== "POST") return reply(405, "POST only.", {allow: "POST"});
+      return share(request, env);
+    }
+    const id = /^\/api\/share\/([\w-]{8})$/.exec(path);
+    if (id) return shared(id[1], env);
     return env.ASSETS.fetch(request);
   },
 };
