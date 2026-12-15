@@ -66,7 +66,7 @@ python3 goldfish.py --tag decks/my_deck.txt         # how each card was read, an
 python3 goldfish.py decks/my_deck.txt --show-game 7 # play-by-play of one game
 ```
 
-Decklists are Moxfield, Archidekt or MTGO exports, or a Moxfield, Archidekt or EDHRec link, which the site's Worker fetches. Card effects come from the scripts of [Forge](https://github.com/Card-Forge/forge), and combos from [Commander Spellbook](https://commanderspellbook.com), refreshed weekly by CI. Add `COMBO Card A + Card B` for a combo it misses, or `| tags` after a card to correct it. See [docs/reference.md](docs/reference.md) for the deck format, tags, combo rules, bracket estimate and the model's limits.
+Decklists are Moxfield, Archidekt or MTGO exports, or a Moxfield, Archidekt or EDHRec link, which the site's Worker fetches. Card effects come from the scripts of [Forge](https://github.com/Card-Forge/forge), and combos from [Commander Spellbook](https://commanderspellbook.com), both refreshed weekly by CI. Add `COMBO Card A + Card B` for a combo it misses, or `| tags` after a card to correct it. See [docs/reference.md](docs/reference.md) for the deck format, tags, combo rules, bracket estimate and the model's limits.
 
 ## Development
 

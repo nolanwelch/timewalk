@@ -78,6 +78,7 @@ function lookup(db, name) {
     const n = norm(name);
     e = nm.get(n) || (n.includes("//") ? nm.get(n.split("//")[0].trim()) : undefined);
   }
+  if (e && e.length > 2) e = db.get(e[2].toLowerCase());   // a flavor name: [flavor name, "", real name]
   return e;
 }
 

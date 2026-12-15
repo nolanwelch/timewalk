@@ -72,10 +72,10 @@ each PR.
 
 ## Data
 
-- `web/cards.json` comes from Forge's card scripts via `build_card_db.py`. Rebuild it; don't edit
-  it by hand.
-- `web/combos.json` is Commander Spellbook's export, refreshed every Monday by the
-  `Refresh combos` workflow. To refresh it by hand: `python3 build_combo_db.py && python3 web/build.py`.
+- `web/cards.json` and `cards.json.gz` come from Forge's card scripts via `build_card_db.py`,
+  refreshed every Monday by the `Refresh combos and cards` workflow. Rebuild them; don't edit
+  them by hand. Universes Within flavor names (Baldin, Century Herdmaster) map to the real card.
+- `web/combos.json` is Commander Spellbook's export, refreshed by the same workflow. To refresh it by hand: `python3 build_combo_db.py && python3 web/build.py`.
 - `web/brackets.json` is the Game Changers list, with the date it was taken in
   `docs/reference.md`.
 
