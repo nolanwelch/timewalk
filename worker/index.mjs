@@ -1,8 +1,10 @@
 // Timewalk's Worker: serves web/ as static assets, plus /api/deck, which fetches a
 // Moxfield, Archidekt or EDHRec decklist for the page (neither site allows cross-origin reads),
 // /api/share, which saves a list in KV so it can be shared by a short link, and /api/bracket,
-// which asks Commander Spellbook for its bracket estimate.
+// which asks Commander Spellbook for its bracket estimate, and /api/cards, which looks up the
+// card rows and combos for the names in a list.
 import {match} from "./decklists.mjs";
+import * as cards from "./cards.mjs";
 import * as spellbook from "./spellbook.mjs";
 import ASSET_VERSIONS from "./assets.json";
 
@@ -71,6 +73,25 @@ async function bracket(request, ctx) {
   return new Response(out.body, {headers: {"content-type": "application/json", "cache-control": "no-store"}});
 }
 
+// cards.json and combos.json are read from the static assets once per isolate.
+let CARD_DATA = null;
+async function cardData(request, env) {
+  if (!CARD_DATA) {
+    const get = async f => (await env.ASSETS.fetch(new Request(new URL(f, request.url)))).json();
+    const [rows, combos] = await Promise.all([get("/cards.json"), get("/combos.json")]);
+    CARD_DATA = cards.index(rows, combos);
+  }
+  return CARD_DATA;
+}
+async function lookup(request, env) {
+  let keys;
+  try { keys = (await request.json()).keys; } catch { keys = null; }
+  if (!Array.isArray(keys) || keys.length > cards.MAX_KEYS || !keys.every(k => typeof k === "string" && k.length <= 200))
+    return reply(400, `Send {keys: [lowercased name]}, at most ${cards.MAX_KEYS}.`);
+  const out = cards.answer(await cardData(request, env), keys);
+  return new Response(JSON.stringify(out), {headers: {"content-type": "application/json", "cache-control": "no-store"}});
+}
+
 export default {
   async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
@@ -78,6 +99,10 @@ export default {
       if (request.method !== "GET") return reply(405, "GET only.", {allow: "GET"});
       try { return await deck(request, ctx); }
       catch (e) { return reply(502, "Couldn't reach that site. Try again, or paste the exported list."); }
+    }
+    if (path === "/api/cards") {
+      if (request.method !== "POST") return reply(405, "POST only.", {allow: "POST"});
+      return lookup(request, env);
     }
     if (path === "/api/bracket") {
       if (request.method !== "POST") return reply(405, "POST only.", {allow: "POST"});

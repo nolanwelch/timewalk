@@ -100,19 +100,10 @@ PYTHONHASHSEED=1 python3 goldfish.py decks/*.txt --trials 300 > a.txt
 PYTHONHASHSEED=2 python3 goldfish.py decks/*.txt --trials 300 > b.txt
 diff a.txt b.txt
 node tests/sim_smoke.js
+node tests/lookup_smoke.mjs
 ```
 
-Python 3 and Node are all you need for these. `goldfish.py` uses only the standard library; keep it that way.
-
-The Probe check plays each card in `decks/` and `candidates/` under
-[SA-engine](https://github.com/smallchao/SA-engine), a real rules engine, and lists the tags where it
-and `cards.json` disagree. A new disagreement fails it: fix the reading, or add the line to
-`probe/baseline.txt` when the engine or its test board is wrong. It needs Rust and SA-engine's
-`cards/` folder at the revision `probe/Cargo.toml` pins:
-
-```
-cargo run --release --manifest-path probe/Cargo.toml -- <SA-engine>/cards/cardsfolder web/cards.json decks/*.txt candidates/*.txt | diff probe/baseline.txt -
-```
+Python 3 and Node are all you need. `goldfish.py` uses only the standard library; keep it that way.
 
 ## Comments
 

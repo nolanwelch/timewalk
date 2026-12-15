@@ -178,8 +178,6 @@ function spawnWorker() {
   worker.postMessage({type: "init", assets: ASSETS});
   worker.onmessage = e => {
     const m = e.data;
-    if (m.type === "dbprogress") { $("status").textContent = `Loading card database… ${(m.got / 1048576).toFixed(1)} MB`; return; }
-    if (m.type === "dbready") return;
     const p = pending.get(m.id);
     if (!p) return;
     if (m.type === "progress") { p.onProgress && p.onProgress(m); return; }

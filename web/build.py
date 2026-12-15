@@ -16,7 +16,7 @@ tpl = (root / "web/index.template.html").read_text()
 # because those URLs are cached for good: during a deploy a server still on the old version can answer
 # a new URL with the old file, and a browser would otherwise keep that copy for a year.
 # worker/assets.json gives the Worker the same versions, so it can refuse to let a mismatch be cached.
-files = ("sim.js", "cards.json", "brackets.json", "combos.json")
+files = ("sim.js", "brackets.json")
 sha = {f: hashlib.sha256((root / "web" / f).read_bytes()).hexdigest() for f in files}
 assets = {f: {"v": h[:10], "sha256": h} for f, h in sha.items()}
 (root / "web/index.html").write_text(tpl.replace("/*DECKS*/", blob).replace("/*ASSETS*/", json.dumps(assets)))
