@@ -30,12 +30,15 @@ const edh = {header: "Average Deck", deck: {commander_v2: [["Atraxa, Praetors' V
           Instant: [["Swords to Plowshares", 1], ["Counterspell", 1]], Sorcery: [["Cultivate", 1]]}}};
 
 const arch = {name: "Test", categories: [{name: "Commander", includedInDeck: true, isPremier: true},
-  {name: "Ramp", includedInDeck: true}, {name: "Maybeboard", includedInDeck: false}, {name: "Sideboard", includedInDeck: false}],
+  {name: "Ramp", includedInDeck: true}, {name: "Maybeboard", includedInDeck: false}, {name: "Sideboard", includedInDeck: true},
+  {name: "MAYBEBOARD", includedInDeck: true}],
   cards: [{quantity: 1, categories: ["Commander"], card: {oracleCard: {name: "Atraxa, Praetors' Voice"}}},
     ...cards.map(n => ({quantity: 1, categories: ["Ramp"], card: {oracleCard: {name: n}}})),
     {quantity: 30, categories: ["Land"], card: {oracleCard: {name: "Forest"}}},
     {quantity: 1, categories: ["Maybeboard"], card: {oracleCard: {name: "Island"}}},
     {quantity: 1, categories: ["Ramp", "Sideboard"], card: {oracleCard: {name: "Kodama's Reach"}}},
+    {quantity: 1, categories: ["Sideboard", "Commander"], card: {oracleCard: {name: "Kraum, Ludevic's Opus"}}},
+    {quantity: 1, categories: ["Removal", "MAYBEBOARD"], card: {oracleCard: {name: "Path to Exile"}}},
     {quantity: 1, categories: [], deletedAt: "2026-01-01", card: {oracleCard: {name: "Rampant Growth"}}}]};
 
 const require = createRequire(import.meta.url);
