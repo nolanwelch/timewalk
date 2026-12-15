@@ -87,6 +87,9 @@ textarea{width:100%;height:clamp(264px,40vh,408px);border:1.5px solid var(--rule
 #bNum small{font-size:22px;font-stretch:75%;font-weight:700;color:var(--text);margin-right:6px}
 .bracket p{margin:0;flex:1 1 16em;font-size:14px;color:var(--soft)}
 .bracket p b{color:var(--text)}
+#sb{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin:-4px 0 0;padding:8px 12px;background:var(--wash);border-radius:4px;font-size:14px;color:var(--soft)}
+#sb b{color:var(--text);font-stretch:75%;font-size:16px;white-space:nowrap}
+#sb span{flex:1 1 14em}
 #combos{margin:-6px 0 0;font-size:14px;color:var(--soft)}
 #combos b{color:var(--text)}
 footer{padding-block:20px 28px;padding-inline:max(5vw,16px);font-size:14px;color:var(--soft)}
@@ -121,6 +124,7 @@ footer p{max-width:80ch;margin:0 0 .6em}
     <p id="verdict"></p>
     <svg id="scale" role="img" aria-label="Δ ruler from −10 to +14 turns, with landmark decks"></svg>
     <div class="bracket"><span id="bNum">–</span><p id="bWhy"></p></div>
+    <p id="sb" hidden></p>
     <p id="combos" hidden></p>
   </div>
 </div>
@@ -254,8 +258,7 @@ const meterObserver = new ResizeObserver(drawScale);
 meterObserver.observe($("scale"));
 
 /* ---------- bracket ---------- */
-// sb is Commander Spellbook's estimate from the cards alone: {bracket} or {banned}, or null.
-function renderBracket(b, sb) {
+function renderBracket(b) {
   $("bNum").innerHTML = `<small>Bracket</small>${esc(b.range || b.estimate)}`;
   const top = Math.max(...b.checks.map(c => c.implies));
   const why = top <= 2 ? ["no Game Changers, combos or fast wins"] : b.checks.filter(c => c.implies === top).map(c =>
@@ -263,9 +266,14 @@ function renderBracket(b, sb) {
     c.label === "Speed vs the table" ? c.found.replace(/, before turn 4.*$/, "").replace(/^wins before turn 8 in \d+% of games, /, "wins ") + " of games" +
       (c.by ? `, mostly with ${c.by.join(" + ")}` : "") :
     c.label.toLowerCase());
-  const bench = !sb ? "" : sb.banned ? ` Commander Spellbook flags ${sb.banned.join(", ")} as banned.` :
-    ` From the cards alone, Commander Spellbook rates it Bracket ${sb.bracket}${sb.bracket === b.estimate ? " too" : ""}.`;
-  $("bWhy").innerHTML = `<b>${esc(b.range ? "Optimized or cEDH" : b.name)}.</b> ` + esc("Set by " + why.join(" and ") + "." + bench);
+  $("bWhy").innerHTML = `<b>${esc(b.range ? "Optimized or cEDH" : b.name)}.</b> ` + esc("Set by " + why.join(" and ") + ".");
+}
+// Commander Spellbook's estimate from the cards alone: {bracket} or {banned}, or null to hide it.
+function renderSpellbook(sb) {
+  $("sb").hidden = !sb;
+  if (!sb) return;
+  $("sb").innerHTML = sb.banned ? `<b>Commander Spellbook: banned card</b><span>${esc(sb.banned.join(", "))}</span>` :
+    `<b>Commander Spellbook: Bracket ${sb.bracket}</b><span>From the card list alone.</span>`;
 }
 // Commander Spellbook's estimate, fetched through /api/bracket; null if it can't be had.
 async function spellbookBracket(cards) {
@@ -333,8 +341,9 @@ async function score({user = false} = {}) {
     drawScale();
     if (m.bracket) {
       const b = m.bracket, mine = ++scored;
-      renderBracket(b, null);
-      spellbookBracket(m.cards).then(sb => { if (sb && mine === scored) renderBracket(b, sb); });
+      renderBracket(b);
+      renderSpellbook(null);
+      spellbookBracket(m.cards).then(sb => { if (mine === scored) renderSpellbook(sb); });
     }
     stale(false);
     const cmd = m.summary.commanders, n = m.summary.total;
