@@ -89,7 +89,6 @@ textarea{width:100%;height:clamp(264px,40vh,408px);border:1.5px solid var(--rule
 .bracket p b{color:var(--text)}
 #sb{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin:-4px 0 0;padding:8px 12px;background:var(--wash);border-radius:4px;font-size:14px;color:var(--soft)}
 #sb b{color:var(--text);font-stretch:75%;font-size:16px;white-space:nowrap}
-#sb span{flex:1 1 14em}
 #combos{margin:-6px 0 0;font-size:14px;color:var(--soft)}
 #combos b{color:var(--text)}
 footer{padding-block:20px 28px;padding-inline:max(5vw,16px);font-size:14px;color:var(--soft)}
@@ -272,8 +271,8 @@ function renderBracket(b) {
 function renderSpellbook(sb) {
   $("sb").hidden = !sb;
   if (!sb) return;
-  $("sb").innerHTML = sb.banned ? `<b>Commander Spellbook: banned card</b><span>${esc(sb.banned.join(", "))}</span>` :
-    `<b>Commander Spellbook: Bracket ${sb.bracket}</b><span>From the card list alone.</span>`;
+  $("sb").innerHTML = sb.banned ? `<b>Commander Spellbook: banned card</b>${esc(sb.banned.join(", "))}` :
+    `<b>Commander Spellbook: Bracket ${sb.bracket}</b>`;
 }
 // Commander Spellbook's estimate, fetched through /api/bracket; null if it can't be had.
 async function spellbookBracket(cards) {
