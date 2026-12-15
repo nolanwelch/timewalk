@@ -140,7 +140,7 @@ def combo_index():
 def find_combos(cards):
     """Commander Spellbook combos whose cards are all in the list, smallest first; a combo
     that contains another found combo is dropped. At most 40, as in sim.js."""
-    in_deck = {c.name for c in cards}
+    in_deck = dict.fromkeys(c.name for c in cards)   # list order, not set order, so runs repeat (and match sim.js)
     cmdrs = {c.name for c in cards if c.commander}
     hits = [(cid, ps) for n in in_deck for cid, ps in combo_index().get(n, [])
             if all(name in in_deck and (not must or name in cmdrs) for name, must in ps)]
