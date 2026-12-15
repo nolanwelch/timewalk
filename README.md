@@ -4,21 +4,47 @@ Timewalk scores a Commander deck in Time Walks: how many turns sooner it wins th
 
 ## The score
 
-The simulator plays the deck alone thousands of times and records $T$, the round it wins on ($T = \infty$ if it doesn't win within 20). Rounds are averaged with a discount, so fast starts count extra and games it never wins count as 0:
+A Time Walk is one extra turn, so the score is counted in turns. The simulator plays the deck one turn per round, against three opponents treated as a single 120-life pool, and records $T$, the round it wins on. If it hasn't won by round 20, $T = \infty$.
+
+### Averaging rounds: $T^{\ast}$
+
+Thousands of games give thousands of values of $T$. They are combined as
 
 $$T^{\ast} = -\log_b \mathbb{E}\left[b^{-T}\right], \qquad b = 2$$
 
-Each deck is measured twice: alone, and against a table that removes its best permanent every 2 rounds from round 3, wipes the board on round 7 and counters 15% of its key spells. The score compares the table result with the reference precon's:
+- $b^{-T}$ maps each game to a number between 0 and 1: a win on round 1 is $\tfrac12$, round 2 is $\tfrac14$, and a game it never wins is 0, so non-wins can be averaged in.
+- $\mathbb{E}$ is the average over all games.
+- $-\log_b$ turns that average back into a round. A deck that always wins on round 10 has $T^{\ast} = 10$.
+
+Two properties follow. Fast games count more than slow ones: a deck that wins half its games on round 4 and half on round 8 has $T^{\ast} = 4.9$, not 6. And with $b = 2$, halving the win rate costs exactly one turn: a deck that wins half its games on round 10 and never wins the other half has $T^{\ast} = 11$. A base closer to 1 (`--base`) moves $T^{\ast}$ toward the plain average of winning rounds and punishes non-wins harder.
+
+### The table
+
+Played alone, a deck with no answer to removal looks as fast as one that shrugs it off. So every deck is also played against a table that removes its most threatening nonland permanent every 2 rounds from round 3, destroys all its creatures on round 7, and counters 15% of its key spells (combo pieces, finishers, extra turns, tutors and engines) unless it has a counter of its own in hand and the mana for it. $T^{\ast}_{\text{table}}$ is $T^{\ast}$ in those games.
+
+### Interference: $I$
+
+The table only measures how the deck survives interaction, not what its own interaction does. For that, each removal spell, wipe and counter the deck casts in its games alone is replayed, on the same round, against the reference precon in a paired game. $I$ is how many turns later the reference wins as a result:
+
+$$I = T^{\ast}_{0,\text{hit}} - T^{\ast}_{0}$$
+
+where the subscript 0 marks the reference precon and "hit" means under your deck's interaction.
+
+### $\Delta$
 
 $$\Delta = \left(T^{\ast}_{0,\text{table}} - T^{\ast}_{\text{table}}\right) + \lambda\left(I - I_0\right), \qquad \lambda = 0.5$$
 
-$I$ is interference, the turns your removal, counters and wipes add to the reference deck's clock. The reference precon scores $\Delta = 0$ exactly.
+- $T^{\ast}_{0,\text{table}} - T^{\ast}_{\text{table}}$ is how many rounds sooner your deck wins than the reference precon at the same table. Since $T^{\ast}_{\text{table}} = T^{\ast} + F$, where $F$ is the turns lost to the table, this term is raw speed $T^{\ast}_0 - T^{\ast}$ minus the extra fragility $F - F_0$. A fast deck that folds to one removal spell gives back its speed here.
+- $I - I_0$ is how many more turns your interaction costs an opponent than the reference precon's own interaction does.
+- $\lambda$ weighs a turn taken from an opponent against a turn gained for yourself. At 0.5 (`--lambda`), slowing an opponent by two turns is worth winning one turn sooner.
+
+Both terms are differences from the reference precon, so it scores $\Delta = 0$ exactly, and every other score is in Time Walks: $\Delta = +3$ is three turns ahead of it.
 
 ## Reference precon
 
 The zero point is the unmodified Veloci-Ramp-Tor precon (The Lost Caverns of Ixalan, 2023). It won 25.0% of 688 tracked four-player games on playgroup.gg, almost exactly the fair share. It's also a balanced ramp, threat and removal deck, and the simulator models about 74% of its nonland cards. Six cards carry hand-tuned tags, marked with `|` in `decks/reference_precon.txt`.
 
-| Deck | Median winning round | $\Delta$ |
+| Deck | Median winning round alone | $\Delta$ |
 |---|---|---|
 | Reference precon | 12 | 0.0 |
 | Explorers of the Deep (precon) | 12 | −2.5 |
