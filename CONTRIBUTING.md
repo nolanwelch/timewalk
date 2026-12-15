@@ -68,7 +68,7 @@ each PR.
 - **Keep the page short.** A new control or section needs a strong reason, and replaces something
   where it can.
 - **The score is the Δ symbol**, with no word label or caption beside it.
-- **No AI-generated labels** anywhere: not on the site, in the README, in code or in commits.
+- **No AI-generated labels** anywhere: not on the site, in the README or in code.
 
 ## Data
 
