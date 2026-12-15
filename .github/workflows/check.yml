@@ -21,7 +21,10 @@ jobs:
         run: |
           python3 web/build.py
           git diff --exit-code web/index.html || { echo "Run python3 web/build.py and commit web/index.html."; exit 1; }
-      - name: Python simulator
-        run: python3 goldfish.py decks/*.txt --trials 300
+      - name: Python simulator, same scores whatever the hash seed
+        run: |
+          PYTHONHASHSEED=1 python3 goldfish.py decks/*.txt --trials 300 | tee a.txt
+          PYTHONHASHSEED=2 python3 goldfish.py decks/*.txt --trials 300 > b.txt
+          diff a.txt b.txt
       - name: JavaScript simulator
         run: node tests/sim_smoke.js
