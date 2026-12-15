@@ -730,27 +730,38 @@ function estimateBracket(cards, deck, res, B) {
 
 /* ---------------- worker protocol ---------------- */
 let DB = null, BRACKETS = null, COMBOS = null;
-// The page loads sim.js?v=<build hash>; data files get the same query so no browser mixes versions.
-const VERSION = typeof self !== "undefined" && self.location ? self.location.search : "";
+// The page sends {type: "init", assets: {file: {v, sha256}}}. Each data file is loaded as
+// <file>?v=<v>, which is cached for good, and checked against its hash; a copy that doesn't match
+// (a server still on the old version answered during a deploy) is fetched again past the cache.
+let ASSETS = null;
+async function getVerified(name, label, onChunk) {
+  const a = ASSETS && ASSETS[name];
+  const url = a ? `${name}?v=${a.v}` : name;
+  for (const cache of a ? ["default", "reload"] : ["default"]) {
+    const res = await fetch(url, { cache });
+    if (!res.ok) throw new Error(`couldn't download the ${label} (HTTP ${res.status})`);
+    const total = +res.headers.get("Content-Length") || 0;
+    const reader = res.body.getReader();
+    const chunks = []; let got = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value); got += value.length;
+      if (onChunk) onChunk(got, total);
+    }
+    const buf = await new Blob(chunks).arrayBuffer();
+    if (!a) return buf;
+    const hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map(b => b.toString(16).padStart(2, "0")).join("");
+    if (hex === a.sha256) return buf;
+  }
+  throw new Error(`the ${label} didn't match this version of the page. Reload to try again`);
+}
+const json = buf => JSON.parse(new TextDecoder().decode(buf));
 async function loadDb(post) {
   if (DB) return DB;
-  const res = await fetch("cards.json" + VERSION);
-  if (!res.ok) throw new Error(`couldn't download the card database (HTTP ${res.status})`);
-  const total = +res.headers.get("Content-Length") || 0;
-  const reader = res.body.getReader();
-  const chunks = []; let got = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value); got += value.length;
-    post({ type: "dbprogress", got, total });
-  }
-  const text = new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
-  const db = new Map(JSON.parse(text).map(r => [r[0].toLowerCase(), r]));
-  const br = await fetch("brackets.json" + VERSION);
-  if (!br.ok) throw new Error(`couldn't download the bracket data (HTTP ${br.status})`);
-  BRACKETS = await br.json();
-  try { COMBOS = await (await fetch("combos.json" + VERSION)).json(); } catch { COMBOS = null; }   // scoring still works without it
+  const db = new Map(json(await getVerified("cards.json", "card database", (got, total) => post({ type: "dbprogress", got, total }))).map(r => [r[0].toLowerCase(), r]));
+  BRACKETS = json(await getVerified("brackets.json", "bracket data"));
+  try { COMBOS = json(await getVerified("combos.json", "combo data")); } catch { COMBOS = null; }   // scoring still works without it
   DB = db;                          // only once everything loaded, so a failed download is retried
   post({ type: "dbready", count: DB.size });
   return DB;
@@ -803,6 +814,7 @@ async function handle(msg, post) {
 
 if (typeof self !== "undefined" && typeof module === "undefined") {
   self.onmessage = e => {
+    if (e.data.type === "init") { ASSETS = e.data.assets; return; }
     handle(e.data, m => self.postMessage(m)).catch(err =>
       self.postMessage({ type: "error", id: e.data.id, message: String(err && err.message || err) }));
   };
