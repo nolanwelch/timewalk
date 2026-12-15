@@ -2,6 +2,7 @@
 // Moxfield, Archidekt or EDHRec decklist for the page (neither site allows cross-origin reads),
 // and /api/share, which saves a list in KV so it can be shared by a short link.
 import {match} from "./decklists.mjs";
+import ASSET_VERSIONS from "./assets.json";
 
 const UA = "Timewalk/1.0 (+https://timewalk.nwe.dev)";
 const reply = (status, body, extra = {}) => new Response(body, {status, headers: {
@@ -61,6 +62,15 @@ export default {
     }
     const id = /^\/api\/share\/([\w-]{8})$/.exec(path);
     if (id) return shared(id[1], env);
+    // The page asks for sim.js and its data as <file>?v=<hash>, cached for good. During a deploy
+    // this version can be asked for another version's file; answer with what it has, but uncached,
+    // so the page's hash check fetches it again instead of a browser keeping the wrong file.
+    const name = path.slice(1), v = new URL(request.url).searchParams.get("v");
+    if (name in ASSET_VERSIONS && v && v !== ASSET_VERSIONS[name]) {
+      const res = await env.ASSETS.fetch(request), out = new Response(res.body, res);
+      out.headers.set("cache-control", "no-store");
+      return out;
+    }
     return env.ASSETS.fetch(request);
   },
 };

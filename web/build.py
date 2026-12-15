@@ -12,7 +12,13 @@ decks = [
 data = [{"name": n, "text": (root / p).read_text(), "ref": r} for n, p, r in decks]
 blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 tpl = (root / "web/index.template.html").read_text()
-# Version the worker and its data by content, so a browser never pairs a new page with an old cached sim.js.
-version = hashlib.sha256(b"".join((root / "web" / f).read_bytes() for f in ("sim.js", "cards.json", "brackets.json", "combos.json"))).hexdigest()[:10]
-(root / "web/index.html").write_text(tpl.replace("/*DECKS*/", blob).replace("/*VERSION*/", version))
-print("built web/index.html")
+# Each file is loaded as <file>?v=<first 10 hex of its SHA-256> and checked against the full hash,
+# because those URLs are cached for good: during a deploy a server still on the old version can answer
+# a new URL with the old file, and a browser would otherwise keep that copy for a year.
+# worker/assets.json gives the Worker the same versions, so it can refuse to let a mismatch be cached.
+files = ("sim.js", "cards.json", "brackets.json", "combos.json")
+sha = {f: hashlib.sha256((root / "web" / f).read_bytes()).hexdigest() for f in files}
+assets = {f: {"v": h[:10], "sha256": h} for f, h in sha.items()}
+(root / "web/index.html").write_text(tpl.replace("/*DECKS*/", blob).replace("/*ASSETS*/", json.dumps(assets)))
+(root / "worker/assets.json").write_text(json.dumps({f: a["v"] for f, a in assets.items()}, indent=2) + "\n")
+print("built web/index.html and worker/assets.json")

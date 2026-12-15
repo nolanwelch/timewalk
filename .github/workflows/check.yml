@@ -20,7 +20,7 @@ jobs:
       - name: web/index.html is built from the current template and data
         run: |
           python3 web/build.py
-          git diff --exit-code web/index.html || { echo "Run python3 web/build.py and commit web/index.html."; exit 1; }
+          git diff --exit-code web/index.html worker/assets.json || { echo "Run python3 web/build.py and commit web/index.html and worker/assets.json."; exit 1; }
       - name: Python simulator, same scores whatever the hash seed
         run: |
           PYTHONHASHSEED=1 python3 goldfish.py decks/*.txt --trials 300 | tee a.txt

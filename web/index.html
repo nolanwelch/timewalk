@@ -146,15 +146,33 @@ const store = {
 
 let worker, reqId = 0;
 const pending = new Map();
-function call(msg, onProgress) {
+async function call(msg, onProgress) {
+  await workerReady;
   return new Promise((resolve, reject) => {
     const id = ++reqId;
     pending.set(id, {resolve, reject, onProgress});
     worker.postMessage({...msg, id});
   });
 }
-function startWorker() {
-  worker = new Worker("sim.js?v=493a45426e");
+const ASSETS = {"sim.js": {"v": "d1f918e6e8", "sha256": "d1f918e6e833d8341ab1e3dda84bc30fbed77d41d76430cc8371cdd4bca6647f"}, "cards.json": {"v": "22af5d91c9", "sha256": "22af5d91c9a5e4516ba43290ff6a69af705be711108faeae094978820595475b"}, "brackets.json": {"v": "7322b36f00", "sha256": "7322b36f00e5367903d2cc3f4fe38913ad06147555dd5ea6522e18e6f8f56fc2"}, "combos.json": {"v": "493b7a4e68", "sha256": "493b7a4e6892e28b7da975abf2913be583c9ffb3e7b55186d79214d815305276"}};
+// sim.js and its data are cached for good under ?v=<hash>. During a deploy a server still on the old
+// version can answer a new URL with the old file, so each file is checked against its hash and a
+// stale copy is fetched again past the cache. sim.js checks its data files the same way.
+async function verified(name) {
+  const url = `${name}?v=${ASSETS[name].v}`;
+  for (const cache of ["default", "reload"]) {
+    try {
+      const buf = await (await fetch(url, {cache})).arrayBuffer();
+      const hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map(b => b.toString(16).padStart(2, "0")).join("");
+      if (hex === ASSETS[name].sha256) return;
+    } catch {}
+  }
+}
+let workerReady;
+function startWorker() { workerReady = verified("sim.js").then(spawnWorker); }
+function spawnWorker() {
+  worker = new Worker(`sim.js?v=${ASSETS["sim.js"].v}`);
+  worker.postMessage({type: "init", assets: ASSETS});
   worker.onmessage = e => {
     const m = e.data;
     if (m.type === "dbprogress") { $("status").textContent = `Loading card database… ${(m.got / 1048576).toFixed(1)} MB`; return; }
