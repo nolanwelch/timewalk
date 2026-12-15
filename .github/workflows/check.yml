@@ -28,5 +28,7 @@ jobs:
           diff a.txt b.txt
       - name: JavaScript simulator
         run: node tests/sim_smoke.js
+      - name: Card lookup gives the same reading as the full database
+        run: node tests/lookup_smoke.mjs
       - name: Deck link import
         run: node tests/import_smoke.mjs

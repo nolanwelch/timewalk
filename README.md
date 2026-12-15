@@ -73,7 +73,7 @@ Decklists are Moxfield, Archidekt or MTGO exports, or a Moxfield, Archidekt or E
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how changes are made and reviewed.
 
 - `web/` is the static site, deployed to Cloudflare on every push to `main`. Edit `web/index.template.html`, then run `python3 web/build.py`.
-- `web/sim.js` is a JavaScript port of `goldfish.py`; change both together.
+- `web/sim.js` is a JavaScript port of `goldfish.py`; change both together. It runs in the browser and asks the Worker's `/api/cards` (`worker/cards.mjs`) for just the card rows and combos a list needs.
 - `tests/sim_smoke.js` checks the JavaScript simulator; CI runs it with `goldfish.py` on every push.
 - `build_card_db.py` rebuilds the card database from Forge, and `build_combo_db.py` the combo snapshot.
 

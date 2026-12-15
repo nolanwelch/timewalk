@@ -157,7 +157,7 @@ async function call(msg, onProgress) {
     worker.postMessage({...msg, id});
   });
 }
-const ASSETS = {"sim.js": {"v": "922b5af2a4", "sha256": "922b5af2a4a77a593639e9f338a5b854ae9cdb385e5379e5fe03851e1edc7aaa"}, "cards.json": {"v": "22af5d91c9", "sha256": "22af5d91c9a5e4516ba43290ff6a69af705be711108faeae094978820595475b"}, "brackets.json": {"v": "7322b36f00", "sha256": "7322b36f00e5367903d2cc3f4fe38913ad06147555dd5ea6522e18e6f8f56fc2"}, "combos.json": {"v": "493b7a4e68", "sha256": "493b7a4e6892e28b7da975abf2913be583c9ffb3e7b55186d79214d815305276"}};
+const ASSETS = {"sim.js": {"v": "9978124127", "sha256": "99781241271e1c0c42446b2a79d5816a06495cc59e32b264740243bcf41677f4"}, "brackets.json": {"v": "7322b36f00", "sha256": "7322b36f00e5367903d2cc3f4fe38913ad06147555dd5ea6522e18e6f8f56fc2"}};
 // sim.js and its data are cached for good under ?v=<hash>. During a deploy a server still on the old
 // version can answer a new URL with the old file, so each file is checked against its hash and a
 // stale copy is fetched again past the cache. sim.js checks its data files the same way.
@@ -178,8 +178,6 @@ function spawnWorker() {
   worker.postMessage({type: "init", assets: ASSETS});
   worker.onmessage = e => {
     const m = e.data;
-    if (m.type === "dbprogress") { $("status").textContent = `Loading card database… ${(m.got / 1048576).toFixed(1)} MB`; return; }
-    if (m.type === "dbready") return;
     const p = pending.get(m.id);
     if (!p) return;
     if (m.type === "progress") { p.onProgress && p.onProgress(m); return; }
