@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Timewalk</title>
 <meta name="claude:search" content="A Commander (EDH) deck power calculator. Paste a decklist and it simulates thousands of games to score the deck's Δ (delta), the number of turns sooner it wins than a standard reference deck of average strength, shown on a power ruler with landmark decks. It also estimates the deck's official Commander bracket and names the checks that set it. Similar to a power level or bracket calculator.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 30 29H2Z' fill='%231d3a9e'/%3E%3Cpath d='M16 13 23 25H9Z' fill='%23fbfcfd'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/extra-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/sans-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -269,13 +270,13 @@ async function score({user = false} = {}) {
     if (m.bracket) renderBracket(m.bracket);
     stale(false);
     const cmd = m.summary.commanders, n = m.summary.total;
-    const gc = m.bracket.checks.find(c => c.label === "Game Changers"), nGc = parseInt(gc && gc.found) || 0;
+    const gc = m.bracket && m.bracket.checks.find(c => c.label === "Game Changers"), nGc = parseInt(gc && gc.found) || 0;
     const found = m.combos || [];
     $("combos").hidden = !found.length;
     const link = c => `<a href="https://commanderspellbook.com/combo/${encodeURIComponent(c.id)}/">${esc(c.cards.join(" + "))}</a>`;
     $("combos").innerHTML = found.length ? `<b>Combos found:</b> ` + found.slice(0, 4).map(link).join("; ") +
       (found.length > 4 ? `, and ${found.length - 4} more.` : ".") : "";
-    const noCombos = !found.length && !/^\s*COMBO\b/im.test(text) && (m.bracket.estimate >= 4 || nGc >= 4);
+    const noCombos = !found.length && !/^\s*COMBO\b/im.test(text) && ((m.bracket && m.bracket.estimate >= 4) || nGc >= 4);
     const notes = [];
     if (n < 95) notes.push(`<b>The list has only ${n} cards.</b> Paste the whole deck for a fair score.`);
     else if (n !== 100) notes.push(esc(`The list has ${n} cards, not 100.`));
@@ -285,7 +286,7 @@ async function score({user = false} = {}) {
     $("status").innerHTML = notes.join(" ");
     if (user) { const b = $("power").getBoundingClientRect(); if (b.top < 0 || b.bottom > innerHeight) $("power").scrollIntoView({block: "center", behavior: "smooth"}); }
   } catch (err) {
-    $("status").textContent = "The simulation stopped: " + err.message;
+    $("status").textContent = "The simulation stopped: " + err.message + ". Try again.";
   } finally {
     running = false;
     $("score").disabled = $("example").disabled = false;

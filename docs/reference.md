@@ -2,7 +2,7 @@
 
 ## Decklists
 
-- Counts like `1`, `1x` or none all work. Set codes such as `(IKO) 192`, foil markers like `*F*` and Archidekt `[Category]` tags are ignored, and sideboard, maybeboard and token sections are skipped.
+- Counts like `1`, `1x` or none all work. Set codes such as `(IKO) 192`, foil markers like `*F*` and Archidekt `[Category]` tags are ignored, as are `#` comments and `// Creatures`-style group headers, and sideboard, maybeboard and token sections are skipped.
 - The commander is found from Archidekt's `[Commander]` category or MTGO's last line after a blank line. Moxfield's text export leaves it out, so mark it with `Commander: Name` as the first line, a `Commander` header above it, or `*CMDR*` after its name.
 - Names match with or without accents, and split or double-faced cards match on their front face. Misspelled names are reported with the closest real card.
 - `COMBO Card A + Card B` declares a combo. Add `*` to a piece to hold it for the combo turn; instants, sorceries and cards that win on entering are held automatically.
