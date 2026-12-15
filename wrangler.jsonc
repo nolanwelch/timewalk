@@ -16,7 +16,12 @@
   "kv_namespaces": [
     { "binding": "LISTS", "id": "dff802535f8d4c659b283b39bf6c4691" }
   ],
-  // Pull requests build a preview with `wrangler preview`, which needs this block.
+  // Production is served only at timewalk.nwe.dev. Each pull request's build also gets a
+  // Preview URL on workers.dev, so its Worker can be tried before merge.
+  "workers_dev": false,
+  "preview_urls": true,
+  // Pull requests build a preview with `wrangler preview`, which needs this block. Previews
+  // inherit no bindings, so they get no LISTS and can't read or write real share links.
   "previews": {},
   "routes": [
     { "pattern": "timewalk.nwe.dev", "custom_domain": true }
