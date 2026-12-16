@@ -31,6 +31,14 @@ jobs:
           git clone --depth 1 --filter=blob:none --sparse https://github.com/Card-Forge/forge "$RUNNER_TEMP/forge"
           git -C "$RUNNER_TEMP/forge" sparse-checkout set forge-gui/res/cardsfolder
           python3 build_card_db.py "$RUNNER_TEMP/forge/forge-gui/res/cardsfolder" cards.json.gz web/cards.json
+      - name: Measure the cards under SA-engine and use its readings as the tags
+        run: |
+          git init -q "$RUNNER_TEMP/sa-engine"
+          git -C "$RUNNER_TEMP/sa-engine" fetch -q --depth 1 https://github.com/smallchao/SA-engine f705f406aeff04ed08277618412f5d5f1769ffab
+          git -C "$RUNNER_TEMP/sa-engine" checkout -q FETCH_HEAD
+          cargo build --release --manifest-path probe/Cargo.toml
+          probe/target/release/probe "$RUNNER_TEMP/sa-engine/cards/cardsfolder" web/cards.json --json "$RUNNER_TEMP/readings.json" > /dev/null
+          python3 build_card_db.py "$RUNNER_TEMP/forge/forge-gui/res/cardsfolder" cards.json.gz web/cards.json --engine "$RUNNER_TEMP/readings.json"
       - name: Rebuild the page
         run: python3 web/build.py
       - name: Check the simulators still run

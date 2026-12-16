@@ -8,7 +8,10 @@ card *does*, and often rough about *how much* (X costs, conditional effects).
 Usage:
   git clone --depth 1 --filter=blob:none --sparse https://github.com/Card-Forge/forge
   git -C forge sparse-checkout set forge-gui/res/cardsfolder
-  python3 build_card_db.py forge/forge-gui/res/cardsfolder cards.json.gz web/cards.json
+  python3 build_card_db.py forge/forge-gui/res/cardsfolder cards.json.gz web/cards.json [--engine readings.json]
+
+With --engine, the tags SA-engine measured (probe/, `probe --json readings.json`) replace the
+script heuristics for every card it could play; the heuristics stay only for cards it couldn't.
 
 Forge (https://github.com/Card-Forge/forge) is GPL-3.0. This script reads its
 card scripts; the output file holds derived tags, not Forge's scripts.
@@ -262,6 +265,48 @@ def tags_for(face) -> dict:
     return t
 
 
+FLAGS = ("perm", "creature", "land", "tapped", "haste", "counter", "removal", "wipe", "tutor",
+         "extra_turn")
+
+
+def apply_engine(t: dict, reading: dict) -> dict:
+    """The card's tags with SA-engine's reading in place of the heuristics it measured."""
+    t = dict(t)
+    if t.get("spell") and t.get("ritual") and reading.get("perm"):
+        # Lotus Petal, Mana Vault: one-shot mana stays a ritual spell.
+        reading = {k: v for k, v in reading.items() if k not in ("perm", "mana")}
+    for k, v in reading.items():
+        if k == "win":
+            if not v:
+                t.pop("win", None)
+                t.pop("_etbwin", None)
+            elif not t.get("_etbwin"):
+                t["win"] = True
+        elif k in FLAGS:
+            if v:
+                t[k] = True
+            else:
+                t.pop(k, None)
+        elif v or k == "cost":
+            t[k] = v
+        else:
+            t.pop(k, None)
+    if "perm" in reading or "land" in reading:
+        if t.get("land"):
+            for k in ("perm", "spell", "creature", "power"):
+                t.pop(k, None)
+        elif t.get("perm"):
+            t.pop("spell", None)
+        else:
+            t["spell"] = True
+        if not t.get("creature"):
+            for k in ("power", "haste"):
+                t.pop(k, None)
+        elif "power" not in t:
+            t["power"] = 0
+    return t
+
+
 def web_rows(db: dict) -> list:
     """web/cards.json rows for sim.js: [name, "tag string"], and [flavor name, "", real name]."""
     def fmt(tags):
@@ -279,9 +324,16 @@ def web_rows(db: dict) -> list:
 
 
 def main():
-    if len(sys.argv) not in (3, 4):
+    args = sys.argv[1:]
+    engine = {}
+    if "--engine" in args:
+        i = args.index("--engine")
+        with open(args[i + 1], encoding="utf-8") as fh:
+            engine = json.load(fh)
+        del args[i:i + 2]
+    if len(args) not in (2, 3):
         sys.exit(__doc__)
-    src, out = sys.argv[1], sys.argv[2]
+    src, out = args[0], args[1]
     db, flavor = {}, {}
     for root, _, files in os.walk(src):
         for fn in files:
@@ -295,6 +347,8 @@ def main():
             except Exception as e:                       # keep going on odd scripts
                 print(f"skip {fn}: {e}", file=sys.stderr)
                 continue
+            if face["Name"] in engine:
+                tags = apply_engine(tags, engine[face["Name"]])
             db[face["Name"].lower()] = {"name": face["Name"],
                                         "type": face.get("Types", ""),
                                         "tags": tags}
@@ -307,10 +361,10 @@ def main():
     with gzip.open(out, "wt", encoding="utf-8") as fh:
         json.dump(db, fh, separators=(",", ":"), sort_keys=True)
     print(f"wrote {len(db)} cards and flavor names to {out}")
-    if len(sys.argv) == 4:
-        with open(sys.argv[3], "w", encoding="utf-8") as fh:
+    if len(args) == 3:
+        with open(args[2], "w", encoding="utf-8") as fh:
             fh.write("[\n" + ",\n".join(json.dumps(r, ensure_ascii=False) for r in web_rows(db)) + "\n]\n")
-        print(f"wrote {sys.argv[3]}")
+        print(f"wrote {args[2]}")
 
 
 if __name__ == "__main__":
