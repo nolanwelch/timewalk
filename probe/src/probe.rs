@@ -278,6 +278,7 @@ pub fn probe(lib: &Arc<CardLibrary>, card: &Arc<CardDef>, seed: u64) -> Result<R
     // Power the card brought: creatures that weren't there before (the card itself, its tokens).
     r.power = new.iter().map(|&o| g.chars(o).power.unwrap_or(0)).sum();
     r.haste = new.iter().any(|&o| g.has_keyword(o, &Keyword::Haste));
+    let new_count = new.len() as i32;
     r.creatures = after.creatures.len() as i32;
     if g.is_on_battlefield(bear) {
         // Until end of turn it's an overrun; an anthem is still there next turn (read below).
@@ -304,6 +305,8 @@ pub fn probe(lib: &Arc<CardLibrary>, card: &Arc<CardDef>, seed: u64) -> Result<R
             r.overrun = 0;
         }
     }
+    // An overrun pumps the card's own creatures too (Craterhoof); goldfish.py adds it on its own.
+    r.power -= r.overrun * new_count;
     let perm = g.battlefield.iter().copied().find(|&o| g.obj(o).controller == ME && g.obj(o).def.name == card.name);
     // Its activated abilities, once each: what they do counts as what the card does each turn.
     if let Some(perm) = perm {
