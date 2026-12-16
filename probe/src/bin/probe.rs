@@ -1,6 +1,8 @@
 //! cargo run --release --manifest-path probe/Cargo.toml -- <SA-engine cardsfolder> web/cards.json [deck.txt...]
 //! Plays each card under SA-engine (every card in cards.json, or those in the given decks) and
 //! prints the tags where the engine and goldfish.py disagree, as `card | tag | goldfish.py | engine`.
+//! With `--json <path>`, it also writes every engine reading as `{card: {tag: value}}` for
+//! build_card_db.py --engine.
 
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
@@ -10,7 +12,13 @@ use mtg_engine::CardDb;
 use timewalk_probe::{parse_list, probe::probe};
 
 fn main() {
-    let args: Vec<String> = std::env::args().collect();
+    let mut args: Vec<String> = std::env::args().collect();
+    let json_out = args.iter().position(|a| a == "--json").map(|i| {
+        let path = args[i + 1].clone();
+        args.drain(i..i + 2);
+        path
+    });
+    let mut readings: serde_json::Map<String, serde_json::Value> = serde_json::Map::new();
     let db = CardDb::from_dir(&args[1]);
     let tags: HashMap<String, String> = serde_json::from_str::<Vec<Vec<String>>>(&std::fs::read_to_string(&args[2]).unwrap())
         .unwrap()
@@ -66,6 +74,8 @@ fn main() {
         let fast_perm = !has("spell") && (has("perm") || has("land") || has("creature"));
         let mut rows: Vec<(&str, String, String)> = Vec::new();
         let mut row = |k: &'static str, f: i64, e: i64| rows.push((k, f.to_string(), e.to_string()));
+        // Craterhoof's overrun=X: the engine's reading equals the creature count it saw.
+        let x_overrun = words.iter().any(|t| *t == "overrun=X") && r.overrun as i64 == r.creatures as i64;
         row("cost", tag("cost"), r.cost as i64);
         row("perm", fast_perm as i64, r.perm as i64);
         row("creature", has("creature") as i64, r.creature as i64);
@@ -107,12 +117,23 @@ fn main() {
         if r.counter || has("counter") {
             row("counter", has("counter") as i64, r.counter as i64);
         }
+        let reading: serde_json::Map<String, serde_json::Value> = rows
+            .iter()
+            .map(|(k, _, e)| {
+                let v = if *k == "overrun" && x_overrun { serde_json::json!("X") } else { serde_json::json!(e.parse::<i64>().unwrap()) };
+                (k.to_string(), v)
+            })
+            .collect();
+        readings.insert(name.clone(), serde_json::Value::Object(reading));
         for (k, f, e) in rows {
             if f != e {
                 println!("{name} | {k} | {f} | {e}");
                 differ += 1;
             }
         }
+    }
+    if let Some(path) = json_out {
+        std::fs::write(&path, serde_json::to_string(&readings).unwrap()).unwrap();
     }
     eprintln!("{probed} cards probed, {differ} disagreements, {} skipped or partly probed", skipped.len());
     for s in skipped {

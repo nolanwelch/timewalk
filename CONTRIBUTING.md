@@ -85,7 +85,10 @@ each PR.
 
 - `web/cards.json` and `cards.json.gz` come from Forge's card scripts via `build_card_db.py`,
   refreshed every Monday by the `Refresh combos and cards` workflow. Rebuild them; don't edit
-  them by hand. Universes Within flavor names (Baldin, Century Herdmaster) map to the real card.
+  them by hand. The tags are what SA-engine measured when `probe/` played each card
+  (`probe --json readings.json`, then `build_card_db.py ... --engine readings.json`); the script
+  heuristics stay only for cards SA-engine has no script for or couldn't cast. When a tag looks
+  wrong, fix the probe, not the card. Universes Within flavor names (Baldin, Century Herdmaster) map to the real card.
 - `web/combos.json` is Commander Spellbook's export, refreshed by the same workflow. To refresh it by hand: `python3 build_combo_db.py && python3 web/build.py`.
 - `web/brackets.json` is the Game Changers list, with the date it was taken in
   `docs/reference.md`.
