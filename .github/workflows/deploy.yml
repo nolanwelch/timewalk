@@ -1,0 +1,69 @@
+# Checks every pull request and push to main, then deploys: main to timewalk.nwe.dev, and each
+# pull request to a Preview of its own on workers.dev. The weekly data refresh starts it by hand
+# (workflow_dispatch), since a push made with GITHUB_TOKEN starts no workflow.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# One run per branch at a time. On main a newer run waits for the running one, and replaces any
+# older run still waiting, so main never deploys a stale commit after a newer one. A pull
+# request's new push cancels its run in progress.
+concurrency:
+  group: >-
+    deploy-${{ github.event_name == 'pull_request'
+    && format('pr-{0}', github.event.pull_request.number) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v5
+        with:
+          version: 2026.12.9
+      - run: mise run test
+
+  # A pull request from a fork gets no secrets, so it gets no Preview.
+  preview:
+    needs: test
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v5
+        with:
+          version: 2026.12.9
+      # `shell: bash` adds pipefail, so a failed upload fails the step despite the tee.
+      - run: mise run preview -- --name "pr-${{ github.event.pull_request.number }}" | tee preview.txt
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - run: |
+          { echo '```'; cat preview.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v5
+        with:
+          version: 2026.12.9
+      - run: mise run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

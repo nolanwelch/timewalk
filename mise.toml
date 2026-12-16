@@ -1,0 +1,40 @@
+[tools]
+node = "26.15.0"
+python = "3.13.18"
+
+[tasks.install]
+description = "Install the npm packages (wrangler)"
+run = "npm ci"
+
+[tasks.build]
+description = "Write web/index.html and worker/assets.json from the template and data"
+run = "python3 web/build.py"
+
+[tasks.test]
+description = "Check the built page is current, both simulators, card lookup, and deck-link import"
+depends = ["install"]
+run = [
+  "python3 web/build.py",
+  "git diff --exit-code web/index.html worker/assets.json || { echo 'Run mise run build and commit web/index.html and worker/assets.json.'; exit 1; }",
+  "PYTHONHASHSEED=1 python3 goldfish.py decks/*.txt --trials 300 > \"${TMPDIR:-/tmp}/goldfish-1.txt\"",
+  "PYTHONHASHSEED=2 python3 goldfish.py decks/*.txt --trials 300 > \"${TMPDIR:-/tmp}/goldfish-2.txt\"",
+  "diff \"${TMPDIR:-/tmp}/goldfish-1.txt\" \"${TMPDIR:-/tmp}/goldfish-2.txt\"",
+  "node tests/sim_smoke.js",
+  "node tests/lookup_smoke.mjs",
+  "node tests/import_smoke.mjs",
+]
+
+[tasks.dev]
+description = "Serve the site and its Worker locally"
+depends = ["install"]
+run = "npx wrangler dev"
+
+[tasks.preview]
+description = "Upload a Preview of the Worker (`-- --name <name>`; defaults to the git branch)"
+depends = ["install"]
+run = "npx wrangler preview"
+
+[tasks.deploy]
+description = "Deploy to timewalk.nwe.dev"
+depends = ["install"]
+run = "npx wrangler deploy"
