@@ -75,6 +75,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how changes are made and reviewed.
 - `web/` is the static site, deployed to Cloudflare on every push to `main` by the Deploy workflow. Edit `web/index.template.html`, then run `mise run build`.
 - `web/sim.js` is a JavaScript port of `goldfish.py`; change both together. It runs in the browser and asks the Worker's `/api/cards` (`worker/cards.mjs`) for just the card rows and combos a list needs.
 - `mise run test` runs the checks CI runs: the built page is current, both simulators agree, card lookup gives the full database's reading, and deck links import.
+- `infra/` is the OpenTofu configuration for LISTS and the deploy token; the Deploy workflow applies it before each deploy. See [infra/README.md](infra/README.md).
 - `build_card_db.py` rebuilds the card database from Forge, with the tags SA-engine measured in `probe/`, and `build_combo_db.py` the combo snapshot.
 
 GPL-3.0. Card data is derived from Forge (GPL-3.0); combo data is from Commander Spellbook.

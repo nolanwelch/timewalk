@@ -51,8 +51,46 @@ jobs:
       - run: |
           { echo '```'; cat preview.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
+  # OpenTofu (infra/): plans on a pull request, applies on main before the deploy, so the
+  # deploy token and LISTS exist before the Worker that uses them. Its credentials are set by
+  # hand; see infra/README.md. A pull request from a fork gets no secrets, so it gets no plan.
+  infra:
+    if: >-
+      github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets._MANUAL_CLOUDFLARE_BOOTSTRAP_TOKEN }}
+      AWS_ACCESS_KEY_ID: ${{ secrets._MANUAL_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets._MANUAL_R2_SECRET_ACCESS_KEY }}
+      AWS_ENDPOINT_URL_S3: https://${{ vars.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      TF_VAR_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      TF_VAR_github_app_id: ${{ secrets._MANUAL_INFRA_APP_ID }}
+      TF_VAR_github_app_installation_id: ${{ secrets._MANUAL_INFRA_APP_INSTALLATION_ID }}
+      TF_VAR_github_app_private_key: ${{ secrets._MANUAL_INFRA_APP_PRIVATE_KEY }}
+    # One apply at a time.
+    concurrency:
+      group: infra-${{ github.ref == 'refs/heads/main' && 'apply' || github.ref }}
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v5
+        with:
+          version: 2026.12.9
+          working_directory: infra
+          install_args: opentofu
+      - run: mise run lint
+      - run: mise run validate
+      - run: mise run plan
+        if: github.ref != 'refs/heads/main'
+      - run: mise run apply
+        if: github.ref == 'refs/heads/main'
+
   deploy:
-    needs: test
+    needs: [test, infra]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: production

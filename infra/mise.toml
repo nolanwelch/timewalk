@@ -1,0 +1,23 @@
+[tools]
+opentofu = "1.13.2"
+
+[tasks.lint]
+description = "Check formatting and that text is ASCII"
+run = ["tofu fmt -check -recursive -diff", "scripts/ascii.sh"]
+
+[tasks.fix]
+description = "Apply formatting"
+run = "tofu fmt -recursive"
+
+[tasks.validate]
+description = "Validate every stack (no credentials needed)"
+run = "scripts/each-stack.sh validate"
+
+[tasks.plan]
+description = "Plan every stack against real state"
+run = "scripts/each-stack.sh plan"
+
+[tasks.apply]
+description = "Lint, validate and apply every stack"
+depends = ["lint", "validate"]
+run = "scripts/each-stack.sh apply"
